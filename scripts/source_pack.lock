@@ -1,8 +1,10 @@
 {
- "url": "https://paste.rs/5BN4Y",
- "sha256": "832eaba5754b1f08b7ad022b0552a32486a22ba4b68450fea2ba2098e9703bee",
- "format": "base64(xz(tar))",
- "files": 39,
- "seq": 6,
- "note": "One-shot source pack applied by .github/workflows/bootstrap.yml; delete this file after apply"
+ "parts": [
+  {"url": "https://paste.rs/s2EBV", "sha256": "832eaba5754b1f08b7ad022b0552a32486a22ba4b68450fea2ba2098e9703bee"},
+  {"url": "https://paste.rs/TRzrs", "sha256": "6be353143f5497be37ac0ae959a216bdf42d3ce4bcf3ffca31e718be07099314"}
+ ],
+ "format": "base64(xz(tar)) per part",
+ "files": 69,
+ "seq": 7,
+ "note": "One-shot source pack (core + Android app) applied by .github/workflows/bootstrap.yml; delete this file after apply"
 }
