@@ -13,6 +13,10 @@ on:
       - 'tests/refdata.tsv'
   workflow_dispatch:
 
+permissions:
+  contents: read
+  issues: write
+
 concurrency:
   group: native-build-${{ github.ref }}
   cancel-in-progress: true
