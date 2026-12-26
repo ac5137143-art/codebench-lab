@@ -38,7 +38,10 @@ fn limits_are_enforced() {
 fn digests_match_refdata_if_present() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/refdata.tsv");
     let Ok(text) = std::fs::read_to_string(&path) else {
-        eprintln!("refdata.tsv not found at {}; run scripts/gen_refdata.py", path.display());
+        eprintln!(
+            "refdata.tsv not found at {}; run scripts/gen_refdata.py",
+            path.display()
+        );
         return;
     };
     let mut checked = 0;
