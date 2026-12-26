@@ -196,4 +196,12 @@ jobs:
         run: |
           set -eu
           if [ -f /tmp/build.log ]; then cat /tmp/build.log >> /tmp/step.log; fi
-          bash scripts/ci_report.sh "android" /tmp/step.log 160
+          {
+            echo "=== What went wrong (tests) ==="
+            grep -n -A25 "What went wrong" /tmp/step.log | head -n 80 || true
+            echo "=== errors ==="
+            grep -nE "(^e: |error:|FAILURE|FAILED|Exception)" /tmp/step.log | head -n 60 || true
+          } > /tmp/errors.txt || true
+          cat /tmp/errors.txt
+          { cat /tmp/errors.txt; echo; echo "--- tail ---"; tail -n 80 /tmp/step.log; } > /tmp/report.log
+          bash scripts/ci_report.sh "android" /tmp/report.log 200
