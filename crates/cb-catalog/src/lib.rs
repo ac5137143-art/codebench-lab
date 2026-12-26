@@ -372,7 +372,7 @@ mod tests {
             r.platforms
         );
         assert!(r.graphics_apis >= 6, "expected at least 6 graphics APIs");
-        assert!(r.kernels >= 5, "expected 5 benchmark kernels");
+        assert!(r.kernels >= 9, "expected 9 benchmark kernels");
         assert!(
             r.versions >= 100,
             "expected version history for many languages"

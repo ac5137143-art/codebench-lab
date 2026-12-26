@@ -121,6 +121,84 @@
       "id": 4,
       "n": 64,
       "digest": "58248"
+    },
+    {
+      "kernel": "scene_render",
+      "id": 5,
+      "n": 1,
+      "digest": "3289190766104733533"
+    },
+    {
+      "kernel": "scene_render",
+      "id": 5,
+      "n": 7,
+      "digest": "1586878808664376220"
+    },
+    {
+      "kernel": "scene_render",
+      "id": 5,
+      "n": 64,
+      "digest": "8359740254994283995"
+    },
+    {
+      "kernel": "sha256",
+      "id": 6,
+      "n": 1,
+      "digest": "14570700985594969708"
+    },
+    {
+      "kernel": "sha256",
+      "id": 6,
+      "n": 64,
+      "digest": "14315702024319383207"
+    },
+    {
+      "kernel": "sha256",
+      "id": 6,
+      "n": 1000,
+      "digest": "5807365148800003920"
+    },
+    {
+      "kernel": "sha256",
+      "id": 6,
+      "n": 65536,
+      "digest": "17241528226298298510"
+    },
+    {
+      "kernel": "ray_trace",
+      "id": 7,
+      "n": 16,
+      "digest": "335919482721681890"
+    },
+    {
+      "kernel": "ray_trace",
+      "id": 7,
+      "n": 256,
+      "digest": "7838305851639578947"
+    },
+    {
+      "kernel": "image_filter",
+      "id": 8,
+      "n": 8,
+      "digest": "8780504976492921637"
+    },
+    {
+      "kernel": "image_filter",
+      "id": 8,
+      "n": 32,
+      "digest": "13109455874232532261"
+    },
+    {
+      "kernel": "gpu_compute",
+      "id": 9,
+      "n": 64,
+      "digest": "4115018331"
+    },
+    {
+      "kernel": "gpu_compute",
+      "id": 9,
+      "n": 1024,
+      "digest": "838388896"
     }
   ]
 }

@@ -11,12 +11,12 @@
 | Компонент | Статус | Где |
 |---|---|---|
 | Каталог технологий (71 язык, 10 платформ: форматы/VM/toolchain, 6 графических API, 298 версий) | готово | `scripts/catalog_data/` → `catalog.json` |
-| Rust-ядро: 5 детерминированных ядер, статистика (медиана/p95/stddev/выбросы Тьюки), валидатор каталога | готово, CI зелёный | `crates/cb-bench`, `crates/cb-stats`, `crates/cb-catalog` |
+| Rust-ядро: 10 детерминированных ядер (CPU + GPU oracle), статистика (медиана/p95/stddev/выбросы Тьюки), валидатор каталога | готово, CI зелёный | `crates/cb-bench`, `crates/cb-stats`, `crates/cb-catalog` |
 | C-модуль с теми же ядрами (сверка дайджестов с эталоном) | готово, CI зелёный | `native/cbench/` |
 | JNI-мост `libcbench_core.so` (arm64-v8a, armeabi-v7a) | собирается в CI | `crates/cb-jni` |
 | Android-приложение: Compose UI, 11 разделов, JNI-движок, SQLite-история, Kotlin-ядра, GLES 3.0 демо | в сборке | `app/` |
 | Android-сборка APK + rolling release `latest` | workflow `android-build.yml` | GitHub Releases |
-| Совместимость устройства: CPU/ISA, ОС, GPU/EGL/GLES, Vulkan (declared), рантаймы | готово | `app/.../compat/` |
+| Совместимость устройства: CPU/ISA, ОС, GPU/EGL/GLES, GLES 3.1 compute (verified), Vulkan (declared+library), рантаймы | готово | `app/.../compat/` |
 
 ## Разделы приложения
 
@@ -25,8 +25,10 @@
    версии (год, заметки, удалённое, компиляторы/среды, совместимость, флаг «не подтверждено»), примеры кода, ссылки.
 3. **Графические API** — OpenGL, OpenGL ES, Vulkan, Direct3D, WebGPU, Metal: версии, платформы, возможности,
    накладные расходы, расширения + GLES 3.0 демо (Mandelbrot-шейдер, pan/zoom).
-4. **Бенчмарки** — 5 ядер (`int_sum`, `fp_poly`, `mem_copy`, `sort`, `mandelbrot`), движки Rust core и Kotlin/JVM,
-   warmup/iters, прогресс, остановка, сравнение Rust ↔ Kotlin на одинаковых входных данных.
+4. **Бенчмарки** — 10 ядер: `int_sum`, `fp_poly`, `mem_copy`, `sort`, `mandelbrot`, `scene_render` (рендер сцены 64×64 с z-буфером),
+   `sha256`, `ray_trace` (трассировка лучей), `image_filter` (обработка изображения), `gpu_compute` (GLES 3.1 compute).
+   Движки Rust core (JNI), Kotlin/JVM (ART) и GPU compute; уровни S/M/L, баллы 0–1000, оценки S/A/B/C/D,
+   полный прогон, прогресс, остановка, сравнение движков на одинаковых входных данных.
 5. **Сравнения** — пары результатов из истории: абсолютные медианы, отношение и разница в процентах,
    достоверность (совпадение дайджестов, число итераций, удалённые выбросы).
 6. **Совместимость** — три статуса: заявлено / обнаружено / проверено (см. `docs/COMPATIBILITY.md`).
@@ -40,7 +42,9 @@
 
 * **Ядра** — спецификация v1 (`crates/cb-bench/src/lib.rs`): чистая функция `f(kernel, n) -> u64` с дайджестом.
   Один и тот же алгоритм реализован на Rust, C, Kotlin и Python; все четыре обязаны дать одинаковый дайджест
-  на 20 контрольных векторах (`tests/refdata.tsv`). Проверка — в CI (`core-build`, `native-build`, `android-build`).
+  на 33 контрольных векторах (`tests/refdata.tsv`). Проверка — в CI (`core-build`, `native-build`, `android-build`).
+* **GPU** — `gpu_compute` выполняется compute-шейдером GLES 3.1; результат сравнивается с CPU-эталоном
+  (дайджест XOR), расхождение считается ошибкой.
 * **Измерение** — `Instant::now()` / `System.nanoTime()` вокруг одного вызова; время компиляции не смешивается
   со временем исполнения; прогрев отдельно от измерительных итераций.
 * **Статистика** — `cb-stats`: min, max, mean, median, p95, p99, stddev (популяционное), trimmed mean

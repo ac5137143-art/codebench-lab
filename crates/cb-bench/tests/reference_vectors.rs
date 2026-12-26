@@ -30,6 +30,12 @@ fn limits_are_enforced() {
     assert!(validate(2, 64 * 1024 * 1024, 0, 1).is_ok());
     assert!(validate(4, 4096, 0, 1).is_ok());
     assert!(validate(4, 4097, 0, 1).is_err());
+    assert!(validate(5, 20_000_000, 0, 1).is_ok());
+    assert!(validate(5, 20_000_001, 0, 1).is_err());
+    assert!(validate(6, 64 * 1024 * 1024, 0, 1).is_ok());
+    assert!(validate(7, 50_000_000, 0, 1).is_ok());
+    assert!(validate(8, 4096, 0, 1).is_ok());
+    assert!(validate(8, 4097, 0, 1).is_err());
     assert!(validate(0, 1, MAX_ITERS, MAX_ITERS).is_ok());
     assert!(validate(0, 1, 0, MAX_ITERS + 1).is_err());
 }
@@ -61,5 +67,5 @@ fn digests_match_refdata_if_present() {
         assert_eq!(actual, expected, "kernel {name} n={n}");
         checked += 1;
     }
-    assert_eq!(checked, 20, "expected 20 reference vectors");
+    assert_eq!(checked, 33, "expected 33 reference vectors");
 }

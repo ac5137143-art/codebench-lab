@@ -53,7 +53,8 @@ object SuiteRunner {
         onKernel: (KernelScore) -> Unit = {},
     ): SuiteResult {
         val started = System.currentTimeMillis()
-        val specs = BenchSpec.kernels
+        // GPU kernel 9 is part of the suite only when the GPU engine is selected.
+        val specs = if (engine == EngineKind.GPU) BenchSpec.kernels.filter { it.id == 9 } else BenchSpec.cpuKernels
         val out = ArrayList<KernelScore>(specs.size)
         val best = db?.bestMedianByKernel(tier.id, engine.name) ?: emptyMap()
 

@@ -7,12 +7,13 @@
 │ ui/ (11 экранов, App.kt, Theme.kt)                                                   │
 │    │                                                                                 │
 │ engine/  BenchEngine ─┤ Kernels.kt (Kotlin/JVM ядра)  ├─ Stats.kt (cb-stats-эквивалент)│
+│                       └ BenchSpec.kt (10 ядер, уровни, баллы/оценки)  SuiteRunner.kt   │
 │    │                   │                                                            │
 │ native/  Core.kt ──JNI──► crates/cb-jni (libcbench_core.so)                          │
 │ catalog/ Models.kt, CatalogRepository.kt ← assets/catalog.json                       │
 │ data/    ResultsDb.kt (SQLite)                                                       │
-│ compat/  Compatibility.kt, GfxProbe.kt (EGL/GLES3)                                   │
-│ gfx/     GfxDemoView.kt (GLES 3.0 Mandelbrot)                                        │
+│ compat/  Compatibility.kt, GfxProbe.kt (EGL/GLES3), VulkanProbe.kt (declared/libvulkan)│
+│ gfx/     GfxDemoView.kt (GLES 3.0 Mandelbrot), GlCompute.kt (GLES 3.1 compute)        │
 └──────────────────────────────────────────────────────────────────────────────────────┘
                                    │
 ┌───────────────────────── Rust workspace (хост и Android) ───────────────────────────┐
@@ -23,7 +24,7 @@
 └──────────────────────────────────────────────────────────────────────────────────────┘
                                    │
 ┌──────────────────────────── C-модуль (native/cbench) ───────────────────────────────┐
-│ cbench.c: те же 5 ядер (спека v1), cbench_bench() с CLOCK_MONOTONIC, host_selftest   │
+│ cbench.c: те же 10 ядер (спека v1), cbench_bench() с CLOCK_MONOTONIC, host_selftest │
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
 

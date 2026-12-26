@@ -115,12 +115,13 @@ fun BenchmarksScreen(state: AppState) {
                         ui.nText = k.work(ui.tier).toString()
                         ui.lastResult = null
                     },
-                    label = { Text(k.name) },
+                    label = { Text(BenchSpec.shortName(k.id)) },
                 )
             }
         }
+        Text(BenchSpec.label(spec.id), fontWeight = FontWeight.SemiBold)
         Text(spec.description, style = MaterialTheme.typography.bodySmall)
-        Text("Единица работы: ${spec.unit} · n=${spec.work(ui.tier)} · максимум ${spec.maxN}",
+        Text("Категория: ${BenchSpec.category(spec.id)} · единица работы: ${spec.unit} · n=${spec.work(ui.tier)} · максимум ${spec.maxN}",
             style = MaterialTheme.typography.labelSmall)
 
         Text("Движок", fontWeight = FontWeight.Bold)
@@ -129,6 +130,16 @@ fun BenchmarksScreen(state: AppState) {
                 label = { Text("Rust core") }, enabled = Core.available())
             FilterChip(selected = ui.engine == EngineKind.KOTLIN, onClick = { ui.engine = EngineKind.KOTLIN },
                 label = { Text("Kotlin/JVM") })
+            FilterChip(selected = ui.engine == EngineKind.GPU, onClick = {
+                ui.engine = EngineKind.GPU
+                ui.kernelId = 9
+                BenchSpec.byId[9]?.let { ui.nText = it.work(ui.tier).toString() }
+                ui.lastResult = null
+            }, label = { Text("GPU (GLES 3.1)") })
+        }
+        if (ui.engine == EngineKind.GPU && ui.kernelId != 9) {
+            Text("GPU-движок выполняет только ядро gpu_compute — выбрано автоматически.",
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
         }
 
         OutlinedTextField(
@@ -249,7 +260,8 @@ fun BenchmarksScreen(state: AppState) {
         // ---- Full suite with scores ----
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Полный прогон (все ${BenchSpec.kernels.size} ядра, уровень ${ui.tier.title})",
+                val suiteCount = if (ui.engine == EngineKind.GPU) 1 else BenchSpec.cpuKernels.size
+                Text("Полный прогон ($suiteCount ${if (suiteCount == 1) "ядро" else "ядер"}, уровень ${ui.tier.title})",
                     fontWeight = FontWeight.Bold)
                 Text("Каждое ядро оценивается 0–1000 баллов относительно эталонной таблицы и получает оценку S/A/B/C/D. " +
                     "Итог — средневзвешенная оценка набора.",
@@ -271,6 +283,8 @@ fun BenchmarksScreen(state: AppState) {
                             ui.suiteProgress = 0f
                             ui.suiteStage = "подготовка…"
                             benchExecutor.execute {
+                                val suiteList = if (ui.engine == EngineKind.GPU) BenchSpec.kernels.filter { it.id == 9 }
+                                else BenchSpec.cpuKernels
                                 val res = SuiteRunner.run(
                                     tier = ui.tier,
                                     engine = ui.engine,
@@ -279,9 +293,9 @@ fun BenchmarksScreen(state: AppState) {
                                     db = state.db,
                                     isCancelled = { ui.cancel.get() },
                                     onProgress = { _, _, idx, frac ->
-                                        val total = BenchSpec.kernels.size
+                                        val total = suiteList.size
                                         ui.suiteProgress = (idx + frac) / total
-                                        ui.suiteStage = "ядро ${idx + 1}/$total: ${BenchSpec.kernels[idx].name}"
+                                        ui.suiteStage = "ядро ${idx + 1}/$total: ${suiteList.getOrNull(idx)?.name ?: ""}"
                                     },
                                     onKernel = { ks ->
                                         ui.suiteLive = ui.suiteLive + ks
@@ -399,7 +413,7 @@ private fun KernelScoreRow(ks: KernelScore) {
     ) {
         Column(Modifier.weight(1f)) {
             Text("${ks.kernelName} · n=${ks.n}", style = MaterialTheme.typography.bodyMedium)
-            Text("медиана ${BenchEngine.formatMs(s.median)} · ${BenchEngine.formatOps(ks.result.opsPerSec)} · " +
+            Text("медиана ${BenchEngine.formatMs(s.median)} · ${BenchSpec.formatThroughput(ks.kernelId, ks.result.opsPerSec)} · " +
                 "отн. ${ks.relative}/1000",
                 style = MaterialTheme.typography.labelSmall)
         }
@@ -436,7 +450,7 @@ private fun ResultCard(r: KernelRunResult, score: Int, relative: Int? = null) {
             Text("min ${BenchEngine.formatMs(s.min)} · p95 ${BenchEngine.formatMs(s.p95)} · max ${BenchEngine.formatMs(s.max)} · σ ${String.format(Locale.US, "%.3f", s.stddev / 1e6)} мс",
                 style = MaterialTheme.typography.bodySmall)
             Text("Отсечение выбросов (Тьюки): удалено ${s.outliersRemoved} из ${s.n}; " +
-                "производительность ${BenchEngine.formatOps(r.opsPerSec)}",
+                "производительность ${BenchSpec.formatThroughput(r.kernelId, r.opsPerSec)} (${s.n} ${BenchSpec.byId[r.kernelId]?.unit ?: "ед."})",
                 style = MaterialTheme.typography.bodySmall)
         }
     }

@@ -37,12 +37,14 @@ object Compatibility {
     private val ISA_CPUFEATURES = "/proc/cpuinfo"
 
     fun probe(context: Context): List<Capability> {
-        val out = ArrayList<Capability>(48)
+        val out = ArrayList<Capability>(64)
         cpu(out)
         os(out, context)
         memory(out, context)
         runtimes(out)
         graphics(out, context)
+        out.addAll(VulkanProbe.capabilities(context))
+        compute(out)
         return out
     }
 
@@ -146,21 +148,20 @@ object Compatibility {
             out.add(Capability("GPU", "GLES 3.0 шейдеры (проверено)", SupportStatus.UNAVAILABLE, hint))
         }
 
-        val pm = context.packageManager
-        val vulkanDeclared = pm.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION)
-        out.add(Capability("GPU", "Vulkan (заявлено системой)",
-            if (vulkanDeclared) SupportStatus.DECLARED else SupportStatus.UNSUPPORTED,
-            if (vulkanDeclared) "FEATURE_VULKAN_HARDWARE_VERSION; реальный Vulkan-тест в v0.1 не выполняется" else "нет feature"))
-        val level = try {
-            pm.systemAvailableFeatures
-                .firstOrNull { it.name == PackageManager.FEATURE_VULKAN_HARDWARE_VERSION }?.version
-        } catch (_: Throwable) { null }
-        if (level != null) {
-            val vMajor = (level shr 22) and 0x7F
-            val vMinor = (level shr 12) and 0x3FF
-            val vPatch = level and 0xFFF
-            out.add(Capability("GPU", "Vulkan версия (declared)", SupportStatus.DECLARED, "$vMajor.$vMinor.$vPatch"))
+    }
+
+    /** GLES 3.1 compute availability (verified only if a compute shader actually compiled). */
+    private fun compute(out: MutableList<Capability>) {
+        val avail = try {
+            dev.codebench.lab.gfx.GlCompute.available()
+        } catch (t: Throwable) {
+            false
         }
+        val ver = dev.codebench.lab.gfx.GlCompute.glesVersion
+        out.add(Capability("GPU", "GLES 3.1 compute (проверено)",
+            if (avail) SupportStatus.VERIFIED else SupportStatus.UNAVAILABLE,
+            if (avail) "compute-шейдер скомпилирован и выполнен ($ver)"
+            else (dev.codebench.lab.gfx.GlCompute.lastError ?: "контекст GLES 3.1 не создан; $ver")))
     }
 
     /** Number of cores to use for parallel benchmark runs. */

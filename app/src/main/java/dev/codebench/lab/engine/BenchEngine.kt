@@ -11,6 +11,7 @@ import kotlin.concurrent.thread
 enum class EngineKind(val title: String) {
     RUST("Rust core (JNI)"),
     KOTLIN("Kotlin/JVM (ART)"),
+    GPU("GPU compute (GLES 3.1)"),
 }
 
 /** Result of one kernel run on one engine. */
@@ -58,6 +59,7 @@ object BenchEngine {
             when (engine) {
                 EngineKind.RUST -> runRust(kernelId, name, n, warmup, iters, isCancelled, onProgress)
                 EngineKind.KOTLIN -> runKotlin(kernelId, name, n, warmup, iters, isCancelled, onProgress)
+                EngineKind.GPU -> runGpu(kernelId, name, n, warmup, iters, onProgress)
             }
         } catch (t: Throwable) {
             KernelRunResult(kernelId, name, engine, n, warmup, iters, null, DoubleArray(0), null, t.message ?: t.toString())
@@ -95,6 +97,40 @@ object BenchEngine {
         onProgress(total, total)
         return KernelRunResult(kernelId, name, EngineKind.RUST, n, warmup, iters, digest, samples,
             StatsMath.summarize(samples), null)
+    }
+
+    /**
+     * GPU compute (GLES 3.1): only kernel 9 (`gpu_compute`) has a compute shader. The result is
+     * verified against the CPU oracle [Kernels.gpuCompute] — a mismatch is reported as an error,
+     * never hidden.
+     */
+    private fun runGpu(
+        kernelId: Int,
+        name: String,
+        n: Long,
+        warmup: Int,
+        iters: Int,
+        onProgress: (Int, Int) -> Unit,
+    ): KernelRunResult {
+        if (kernelId != 9) {
+            return KernelRunResult(kernelId, name, EngineKind.GPU, n, warmup, iters, null, DoubleArray(0), null,
+                "GPU-движок поддерживает только ядро gpu_compute")
+        }
+        val elements = n.toInt().coerceAtLeast(64)
+        val r = dev.codebench.lab.gfx.GlCompute.bench(elements, iters.coerceAtLeast(1))
+        val reportedN = if (r.elements > 0) r.elements.toLong() else n
+        if (!r.ok) {
+            return KernelRunResult(kernelId, name, EngineKind.GPU, n, warmup, iters, null, DoubleArray(0), null,
+                r.error ?: "GLES 3.1 compute недоступен")
+        }
+        val expected = Kernels.gpuCompute(r.elements.toLong())
+        if (expected != r.digest) {
+            return KernelRunResult(kernelId, name, EngineKind.GPU, n, warmup, iters, null, r.samplesNs, null,
+                "GPU-дайджест ${java.lang.Long.toUnsignedString(r.digest)} != CPU-эталон ${java.lang.Long.toUnsignedString(expected)}")
+        }
+        onProgress(iters, iters)
+        return KernelRunResult(kernelId, name, EngineKind.GPU, reportedN, warmup, iters, r.digest, r.samplesNs,
+            StatsMath.summarize(r.samplesNs), null)
     }
 
     private fun runKotlin(

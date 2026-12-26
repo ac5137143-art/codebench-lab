@@ -59,6 +59,31 @@ class BenchSpecTest {
     }
 
     @Test
+    fun suiteCoversAllKernels() {
+        assertEquals(10, BenchSpec.kernels.size)
+        assertEquals(9, BenchSpec.cpuKernels.size)
+        assertEquals("GPU", BenchSpec.category(9))
+        for (k in BenchSpec.kernels) {
+            assertTrue("${k.name}: default in range", k.defaultN in 1..k.maxN)
+            assertTrue("${k.name}: weight positive", k.weight > 0.0)
+            assertTrue("${k.name}: reference positive", k.referenceNs > 0.0)
+            assertTrue("${k.name}: display label", BenchSpec.label(k.id).contains(k.name) || BenchSpec.shortName(k.id).isNotEmpty())
+        }
+        assertEquals("Графика", BenchSpec.category(5))
+        assertEquals("Графика", BenchSpec.category(7))
+        assertEquals("Криптография", BenchSpec.category(6))
+        assertEquals("Изображения", BenchSpec.category(8))
+    }
+
+    @Test
+    fun throughputFormattingUsesNaturalUnits() {
+        assertEquals("1.00 МиБ/с", BenchSpec.formatThroughput(6, 1024.0 * 1024.0))
+        assertEquals("2.00 Мтреуг./с", BenchSpec.formatThroughput(5, 2_000_000.0))
+        assertEquals("500.0 Клучей/с", BenchSpec.formatThroughput(7, 500_000.0))
+        assertEquals("2.00 ГиБ/с", BenchSpec.formatThroughput(2, 2048.0 * 1024.0 * 1024.0))
+    }
+
+    @Test
     fun relativeScoreUsesBestMedian() {
         assertEquals(1000, BenchSpec.relativeScore(10.0, 10.0))
         assertEquals(500, BenchSpec.relativeScore(20.0, 10.0))

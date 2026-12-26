@@ -68,12 +68,20 @@ object BenchSpec {
      * per-device bests are what matter for comparisons.
      */
     val kernels: List<KernelSpec> = listOf(
-        KernelSpec(0, "int_sum", "Целочисленный LCG + rotate + xor", "итераций", 20_000_000, 2_000_000_000, 1.0, 55_000_000.0),
+        KernelSpec(0, "int_sum", "Целочисленный LCG + rotate + xor (u32)", "итераций", 20_000_000, 2_000_000_000, 1.0, 55_000_000.0),
         KernelSpec(1, "fp_poly", "Полином f64 (без FMA-контракции)", "итераций", 5_000_000, 2_000_000_000, 3.2, 34_000_000.0),
         KernelSpec(2, "mem_copy", "Копирование буфера + FNV-1a u64", "байт", 1_048_576, 67_108_864, 0.09, 1_200_000.0),
         KernelSpec(3, "sort", "xorshift32 + heapsort (u32) + FNV-1a", "элементов", 200_000, 16_777_216, 30.0, 13_000_000.0),
         KernelSpec(4, "mandelbrot", "Фрактал n×n, до 60 итераций (f64)", "сторона сетки", 384, 4096, 900.0, 14_000_000.0),
+        KernelSpec(5, "scene_render", "Рендер сцены: n треугольников, 64×64, z-буфер, закраска", "треугольников", 100_000, 20_000_000, 120.0, 40_000_000.0),
+        KernelSpec(6, "sha256", "SHA-256 потока n байт (шаблон i*31+7)", "байт", 4_194_304, 67_108_864, 5.0, 650_000.0),
+        KernelSpec(7, "ray_trace", "Трассировка n лучей против 8 сфер (f64)", "лучей", 500_000, 50_000_000, 400.0, 30_000_000.0),
+        KernelSpec(8, "image_filter", "Фильтр изображения n×n (1-2-1, 2 прохода) + FNV", "пикселей", 512, 4096, 1.5, 5_000_000.0),
+        KernelSpec(9, "gpu_compute", "GPU compute (GLES 3.1 shader): 2×LCG-шаг над n элементами u32", "элементов", 262_144, 4_000_000, 0.5, 3_000_000.0),
     )
+
+    /** Kernels that run on the CPU suite (gpu_compute runs only on the GPU). */
+    val cpuKernels: List<KernelSpec> get() = kernels.filter { it.id != 9 }
 
     val byId: Map<Int, KernelSpec> = kernels.associateBy { it.id }
 
@@ -104,4 +112,73 @@ object BenchSpec {
     }
 
     fun formatScore(score: Int): String = String.format(Locale.US, "%d", score)
-}
+
+    /** Human-readable Russian name of a kernel. */
+    fun label(id: Int): String = when (id) {
+        0 -> "int_sum — целочисленная арифметика"
+        1 -> "fp_poly — плавающая точка f64"
+        2 -> "mem_copy — память и копирование"
+        3 -> "sort — сортировка (heapsort)"
+        4 -> "mandelbrot — фрактал f64"
+        5 -> "scene_render — рендер сцены"
+        6 -> "sha256 — криптография (SHA-256)"
+        7 -> "ray_trace — трассировка лучей"
+        8 -> "image_filter — обработка изображения"
+        9 -> "gpu_compute — вычисления на GPU (GLES 3.1)"
+        else -> "kernel $id"
+    }
+
+    /** Benchmark category used for grouping and comparison profiles. */
+    fun category(id: Int): String = when (id) {
+        0, 1 -> "CPU"
+        2 -> "Память"
+        3 -> "Алгоритмы"
+        4 -> "Числа"
+        5 -> "Графика"
+        6 -> "Криптография"
+        7 -> "Графика"
+        8 -> "Изображения"
+        9 -> "GPU"
+        else -> "Прочее"
+    }
+
+    /** Short display name for chips and rows. */
+    fun shortName(id: Int): String = when (id) {
+        5 -> "render"
+        6 -> "sha256"
+        7 -> "raytrace"
+        8 -> "image"
+        9 -> "gpu"
+        else -> byId[id]?.name ?: "k$id"
+    }
+
+    /** Throughput unit label for OPS values, e.g. "треуг./с", "лучей/с", "МБ/с". */
+    fun unitLabel(id: Int): String = when (id) {
+        0, 1 -> "итер/с"
+        2 -> "байт/с"
+        3 -> "элем/с"
+        4 -> "пикс/с"
+        5 -> "треуг./с"
+        6 -> "байт/с"
+        7 -> "лучей/с"
+        8 -> "пикс/с"
+        9 -> "элем/с"
+        else -> "ед/с"
+    }
+
+    /** Converts the raw work-unit rate to a display string in the kernel's natural units. */
+    fun formatThroughput(id: Int, opsPerSec: Double): String {
+        if (!opsPerSec.isFinite() || opsPerSec <= 0.0) return "—"
+        if (id == 2 || id == 6) {
+            val mib = opsPerSec / (1024.0 * 1024.0)
+            return if (mib >= 1024.0) String.format(Locale.US, "%.2f ГиБ/с", mib / 1024.0)
+            else String.format(Locale.US, "%.2f МиБ/с", mib)
+        }
+        val unit = unitLabel(id)
+        return when {
+            opsPerSec >= 1e9 -> String.format(Locale.US, "%.2f Г%s", opsPerSec / 1e9, unit)
+            opsPerSec >= 1e6 -> String.format(Locale.US, "%.2f М%s", opsPerSec / 1e6, unit)
+            opsPerSec >= 1e3 -> String.format(Locale.US, "%.1f К%s", opsPerSec / 1e3, unit)
+            else -> String.format(Locale.US, "%.1f %s", opsPerSec, unit)
+        }
+    }}

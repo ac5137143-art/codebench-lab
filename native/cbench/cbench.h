@@ -13,11 +13,12 @@
 extern "C" {
 #endif
 
-#define CBENCH_KERNEL_COUNT 5
+#define CBENCH_KERNEL_COUNT 10
 #define CBENCH_MAX_ITERS 10000u
 #define CBENCH_MAX_SAMPLES 1024u
 
-/* Kernel ids: 0 int_sum, 1 fp_poly, 2 mem_copy, 3 sort, 4 mandelbrot. */
+/* Kernel ids: 0 int_sum, 1 fp_poly, 2 mem_copy, 3 sort, 4 mandelbrot,
+ * 5 scene_render, 6 sha256, 7 ray_trace, 8 image_filter, 9 gpu_compute. */
 int cbench_kernel_count(void);
 const char *cbench_kernel_name(int kernel);
 const char *cbench_kernel_unit(int kernel);
