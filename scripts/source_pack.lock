@@ -7,6 +7,6 @@
  ],
  "format": "base64(xz(tar)) per part",
  "files": 83,
- "seq": 12,
+ "seq": 13,
  "note": "v0.3: 10 kernels (scene_render, sha256, ray_trace, image_filter, gpu_compute), GPU engine, Vulkan probe, units/categories"
 }
