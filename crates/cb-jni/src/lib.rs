@@ -42,14 +42,14 @@ pub fn json_escape(s: &str) -> String {
 /// Builds the kernel info JSON.
 pub fn kernel_info_json() -> String {
     let mut out = String::from("[");
-    for id in 0..cb_bench::KERNEL_NAMES.len() {
+    for (id, name) in cb_bench::KERNEL_NAMES.iter().enumerate() {
         if id > 0 {
             out.push(',');
         }
         out.push_str(&format!(
             "{{\"id\":{},\"name\":\"{}\",\"description\":\"{}\",\"unit\":\"{}\",\"defaultN\":{},\"maxN\":{}}}",
             id,
-            json_escape(cb_bench::KERNEL_NAMES[id]),
+            json_escape(name),
             json_escape(cb_bench::KERNEL_DESCRIPTIONS[id]),
             json_escape(cb_bench::KERNEL_UNITS[id]),
             cb_bench::KERNEL_DEFAULT_N[id],
@@ -214,7 +214,7 @@ pub extern "system" fn Java_dev_codebench_lab_native_Core_nativeHostSelfTest<'lo
     _class: JClass<'local>,
 ) -> jni::sys::jstring {
     let mut out = String::from("{\"kernels\":{");
-    for id in 0..cb_bench::KERNEL_NAMES.len() {
+    for (id, name) in cb_bench::KERNEL_NAMES.iter().enumerate() {
         let small_n = match id {
             0 | 1 => 1_000,
             2 | 3 => 256,
@@ -224,16 +224,17 @@ pub extern "system" fn Java_dev_codebench_lab_native_Core_nativeHostSelfTest<'lo
             out.push(',');
         }
         match cb_bench::digest(id as i32, small_n) {
-            Ok(d) => out.push_str(&format!("\"{}\":\"{}\"", cb_bench::KERNEL_NAMES[id], d)),
+            Ok(d) => out.push_str(&format!("\"{name}\":\"{d}\"")),
             Err(e) => out.push_str(&format!(
-                "\"{}\":\"ERR:{}\"",
-                cb_bench::KERNEL_NAMES[id],
+                "\"{name}\":\"ERR:{}\"",
                 json_escape(&e.to_string())
             )),
         }
     }
     out.push_str("}}");
-    out
+    env.new_string(out)
+        .map(|js| js.into_raw())
+        .unwrap_or(std::ptr::null_mut())
 }
 
 #[no_mangle]

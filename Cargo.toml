@@ -11,8 +11,6 @@ members = [
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-repository = "https://github.com/ac5137143-art/codebench-lab"
-description = "CodeBench Lab — interactive software technology laboratory: catalog, benchmarks, compatibility"
 
 [profile.release]
 opt-level = 3

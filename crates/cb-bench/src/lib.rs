@@ -176,14 +176,12 @@ pub fn mem_copy(n: u64) -> u64 {
 
 fn fnv1a_u64_words(data: &[u8]) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    let mut chunks = data.chunks_exact(8);
-    for c in &mut chunks {
-        let mut w = [0u8; 8];
-        w.copy_from_slice(c);
-        h ^= u64::from_le_bytes(w);
+    let full = data.len() - data.len() % 8;
+    for c in data[..full].as_chunks::<8>().0 {
+        h ^= u64::from_le_bytes(*c);
         h = h.wrapping_mul(0x0000_0100_0000_01b3);
     }
-    for &b in chunks.remainder() {
+    for &b in &data[full..] {
         h ^= b as u64;
         h = h.wrapping_mul(0x0000_0100_0000_01b3);
     }
