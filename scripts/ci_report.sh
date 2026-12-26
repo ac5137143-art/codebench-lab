@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Posts failure details to an issue so CI failures are diagnosable without Actions log access.
-# Usage: scripts/ci_report.sh "<job label>" <log file> [tail lines]
-# Extracts error-like lines first (compiler/test errors, Gradle "What went wrong"), then the tail.
+# Posts the tail of a CI log to an issue so failures are diagnosable without Actions log access.
+# Usage: scripts/ci_report.sh "<workflow/job label>" <log file> [lines]
 set -euo pipefail
 LABEL="${1:?label required}"
 LOG="${2:-/tmp/ci.log}"
-LINES="${3:-160}"
+LINES="${3:-120}"
 TITLE="CI: ${LABEL} log"
 if [ -z "${GH_TOKEN:-}" ]; then
   echo "GH_TOKEN not set; skipping report"
@@ -18,11 +17,6 @@ RUN_URL="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-}/actions
   echo
   echo '```'
   if [ -f "$LOG" ]; then
-    echo "--- errors (filtered) ---"
-    grep -nE '(^e: |^w: .*error|error\[|error:|FAILED|panicked|What went wrong|Caused by:|Execution failed|^> Task .*FAILED|BUILD FAILED|AssertionError|expected:|but was:)' "$LOG" \
-      | grep -v '^\s*at ' | head -n 40 || true
-    echo
-    echo "--- tail ---"
     tail -n "$LINES" "$LOG"
   else
     echo "(log file $LOG not found)"

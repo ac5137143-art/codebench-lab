@@ -57,6 +57,12 @@ import dev.codebench.lab.ui.Section
 fun DashboardScreen(state: AppState, onOpenSection: (Section) -> Unit) {
     val c: Catalog = state.catalog
     val nativeOk = Core.available()
+    var runCount by remember { mutableStateOf(-1) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        runCount = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try { state.db.count() } catch (_: Throwable) { 0 }
+        }
+    }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -81,7 +87,7 @@ fun DashboardScreen(state: AppState, onOpenSection: (Section) -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatCard("Граф. API", c.graphicsApis.size.toString(), Modifier.weight(1f))
             StatCard("Ядер", Kernels.NAMES.size.toString(), Modifier.weight(1f))
-            StatCard("Запусков", state.db.count().toString(), Modifier.weight(1f))
+            StatCard("Запусков", if (runCount < 0) "…" else runCount.toString(), Modifier.weight(1f))
         }
         Text("Разделы", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         listOf(

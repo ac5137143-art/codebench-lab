@@ -6,37 +6,48 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.codebench.lab.compat.Capability
 import dev.codebench.lab.compat.Compatibility
 import dev.codebench.lab.compat.SupportStatus
-import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
+/**
+ * Device capability screen. Capabilities are unique by (group, name) — the list uses a
+ * composite key ("group/name#index") so Compose never receives duplicate keys and scrolling
+ * cannot crash. Probing runs on Dispatchers.IO (EGL/package manager calls can block).
+ */
 @Composable
 fun CompatibilityScreen() {
     val context = LocalContext.current
     var items by remember { mutableStateOf<List<Capability>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
 
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        items = Compatibility.probe(context)
-        loading = false
+    LaunchedEffect(Unit) {
+        try {
+            items = withContext(Dispatchers.IO) { Compatibility.probe(context) }
+        } catch (t: Throwable) {
+            error = t.message ?: t.javaClass.simpleName
+        } finally {
+            loading = false
+        }
     }
 
     if (loading) {
@@ -45,13 +56,20 @@ fun CompatibilityScreen() {
         }
         return
     }
+    if (error != null) {
+        Column(Modifier.fillMaxSize().padding(16.dp)) {
+            Text("Не удалось собрать сведения о совместимости: $error")
+        }
+        return
+    }
+
     val grouped = items.groupBy { it.group }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        item {
+        item(key = "header") {
             Column {
                 Text("Совместимость устройства", fontWeight = FontWeight.Bold)
                 Text(
@@ -67,21 +85,31 @@ fun CompatibilityScreen() {
                 }
             }
         }
-        for ((group, list) in grouped) {
-            item(key = "g-$group") {
+        for ((groupIndex, entry) in grouped.entries.withIndex()) {
+            val group = entry.key
+            val list = entry.value
+            item(key = "group/$groupIndex/$group") {
                 Text(group, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
             }
-            items(list, key = { "$group-${it.name}" }) { cap ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(10.dp)) {
-                        Row(Modifier.fillMaxWidth()) {
-                            Text(cap.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                            Text(cap.status.title, color = statusColor(cap.status), style = MaterialTheme.typography.labelMedium)
-                        }
-                        Text(cap.detail, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
+            items(
+                items = list,
+                key = { cap -> "cap/$groupIndex/${cap.name}#${cap.status.ordinal}#${cap.detail.hashCode()}" },
+            ) { cap ->
+                CapabilityCard(cap)
             }
+        }
+    }
+}
+
+@Composable
+private fun CapabilityCard(cap: Capability) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(10.dp)) {
+            Row(Modifier.fillMaxWidth()) {
+                Text(cap.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Text(cap.status.title, color = statusColor(cap.status), style = MaterialTheme.typography.labelMedium)
+            }
+            Text(cap.detail, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

@@ -88,18 +88,6 @@ object Compatibility {
         val lowRam = (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).isLowRamDevice
         out.add(Capability("ОС", "Low RAM device", if (lowRam) SupportStatus.DETECTED else SupportStatus.DETECTED, lowRam.toString()))
         out.add(Capability("ОС", "Kernel", SupportStatus.DETECTED, System.getProperty("os.version") ?: "unknown"))
-        val vulkanDeclared = pm.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION)
-        out.add(Capability("GPU", "Vulkan (заявлено системой)", if (vulkanDeclared) SupportStatus.DECLARED else SupportStatus.UNSUPPORTED,
-            if (vulkanDeclared) "FEATURE_VULKAN_HARDWARE_VERSION" else "нет feature"))
-        val level = try {
-            pm.systemAvailableFeatures.firstOrNull { it.name == PackageManager.FEATURE_VULKAN_HARDWARE_VERSION }?.version
-        } catch (_: Throwable) { null }
-        if (level != null) {
-            val major = (level shr 22) and 0x7F
-            val minor = (level shr 12) and 0x3FF
-            val patch = level and 0xFFF
-            out.add(Capability("GPU", "Vulkan версия (declared)", SupportStatus.DECLARED, "$major.$minor.$patch"))
-        }
         val glDeclared = pm.systemAvailableFeatures.any { it.name == PackageManager.FEATURE_OPENGLES_EXTENSION_PACK }
         out.add(Capability("GPU", "GLES extension pack", if (glDeclared) SupportStatus.DECLARED else SupportStatus.UNSUPPORTED,
             if (glDeclared) "FEATURE_OPENGLES_EXTENSION_PACK" else "нет feature"))
@@ -134,21 +122,20 @@ object Compatibility {
     }
 
     private fun graphics(out: MutableList<Capability>, context: Context) {
-        val egl = try {
-            EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
-        } catch (_: Throwable) { null }
-        if (egl == null || egl == EGL14.EGL_NO_DISPLAY) {
-            out.add(Capability("GPU", "EGL", SupportStatus.UNAVAILABLE, "eglGetDisplay failed"))
-            return
+        val eglInfo = try {
+            val dpy = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
+            if (dpy == null || dpy == EGL14.EGL_NO_DISPLAY) {
+                "eglGetDisplay failed"
+            } else {
+                val major = IntArray(1); val minor = IntArray(1)
+                if (!EGL14.eglInitialize(dpy, major, 0, minor, 0)) "eglInitialize failed" else "${major[0]}.${minor[0]}"
+            }
+        } catch (t: Throwable) {
+            "ошибка: ${t.message ?: t.javaClass.simpleName}"
         }
-        val major = IntArray(1); val minor = IntArray(1)
-        if (!EGL14.eglInitialize(egl, major, 0, minor, 0)) {
-            out.add(Capability("GPU", "EGL", SupportStatus.UNAVAILABLE, "eglInitialize failed"))
-            return
-        }
-        out.add(Capability("GPU", "EGL", SupportStatus.DETECTED, "${major[0]}.${minor[0]}"))
-        // glGetString needs a current context; without one it returns null. The demo renderer
-        // fills GfxProbe with the real GLES version once a frame has been rendered.
+        val eglOk = eglInfo.firstOrNull()?.isDigit() == true
+        out.add(Capability("GPU", "EGL", if (eglOk) SupportStatus.DETECTED else SupportStatus.UNAVAILABLE, eglInfo))
+
         val verified = GfxProbe.verifiedVersion
         if (verified != null) {
             out.add(Capability("GPU", "OpenGL ES (строка версии)", SupportStatus.DETECTED, verified))
@@ -158,12 +145,14 @@ object Compatibility {
             val hint = GfxProbe.lastError?.let { "ошибка: $it" } ?: "откройте GLES 3.0 демо для фактической проверки"
             out.add(Capability("GPU", "GLES 3.0 шейдеры (проверено)", SupportStatus.UNAVAILABLE, hint))
         }
-        val vulkanDeclared = context.packageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION)
+
+        val pm = context.packageManager
+        val vulkanDeclared = pm.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION)
         out.add(Capability("GPU", "Vulkan (заявлено системой)",
             if (vulkanDeclared) SupportStatus.DECLARED else SupportStatus.UNSUPPORTED,
             if (vulkanDeclared) "FEATURE_VULKAN_HARDWARE_VERSION; реальный Vulkan-тест в v0.1 не выполняется" else "нет feature"))
         val level = try {
-            context.packageManager.systemAvailableFeatures
+            pm.systemAvailableFeatures
                 .firstOrNull { it.name == PackageManager.FEATURE_VULKAN_HARDWARE_VERSION }?.version
         } catch (_: Throwable) { null }
         if (level != null) {

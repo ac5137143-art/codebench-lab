@@ -196,3 +196,33 @@ object BenchEngine {
         }
     }
 }
+
+/** Builds a history record for [this] result. */
+fun KernelRunResult.toRecord(tier: String = "m", score: Int = 0): dev.codebench.lab.data.RunRecord {
+    val s = stats
+    return dev.codebench.lab.data.RunRecord(
+        id = 0,
+        createdAt = System.currentTimeMillis(),
+        kernelId = kernelId,
+        kernelName = kernelName,
+        engine = engine.name,
+        n = n,
+        warmup = warmup,
+        iters = iters,
+        digest = digest,
+        medianNs = s?.median ?: 0.0,
+        meanNs = s?.mean ?: 0.0,
+        minNs = s?.min ?: 0.0,
+        maxNs = s?.max ?: 0.0,
+        p95Ns = s?.p95 ?: 0.0,
+        stddevNs = s?.stddev ?: 0.0,
+        outliersRemoved = s?.outliersRemoved ?: 0,
+        samplesCsv = samplesNs.joinToString(",") { String.format(Locale.US, "%.1f", it) },
+        deviceModel = "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}",
+        abi = android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown",
+        cores = Runtime.getRuntime().availableProcessors(),
+        error = error,
+        tier = tier,
+        score = score,
+    )
+}
