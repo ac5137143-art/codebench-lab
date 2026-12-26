@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   c-module:
-    name: C module self-test (${{ matrix.arch }})
+    name: C module (${{ matrix.arch }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -27,9 +27,7 @@ jobs:
       matrix:
         include:
           - arch: native
-            cc: gcc
           - arch: arm64-v8a
-            cc: aarch64-linux-gnu-gcc
     steps:
       - uses: actions/checkout@v5
 
@@ -39,33 +37,41 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq gcc-aarch64-linux-gnu qemu-user
 
-      - name: Build and run host self-test (digests vs tests/refdata.tsv)
+      - name: Self-test (digests vs tests/refdata.tsv)
         run: |
-          set -euo pipefail
+          set -o pipefail
           if [ "${{ matrix.arch }}" = "arm64-v8a" ]; then
             aarch64-linux-gnu-gcc -std=c11 -O3 -ffp-contract=off -Wall -Wextra -Werror -I native/cbench \
-              native/cbench/cbench.c native/cbench/host_selftest.c -o /tmp/cbench_selftest_arm64 -static
-            qemu-aarch64 /tmp/cbench_selftest_arm64 tests/refdata.tsv
+              native/cbench/cbench.c native/cbench/host_selftest.c -o /tmp/selftest_arm64 -static 2>&1 | tee /tmp/step.log
+            qemu-aarch64 /tmp/selftest_arm64 tests/refdata.tsv 2>&1 | tee -a /tmp/step.log
           else
             gcc -std=c11 -O3 -ffp-contract=off -Wall -Wextra -Werror -I native/cbench \
-              native/cbench/cbench.c native/cbench/host_selftest.c -o /tmp/cbench_selftest
-            /tmp/cbench_selftest tests/refdata.tsv
+              native/cbench/cbench.c native/cbench/host_selftest.c -o /tmp/selftest 2>&1 | tee /tmp/step.log
+            /tmp/selftest tests/refdata.tsv 2>&1 | tee -a /tmp/step.log
           fi
 
-      - name: Build Android shared library
+      - name: Android shared library
+        if: matrix.arch == 'native'
         run: |
-          set -euo pipefail
+          set -o pipefail
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "ndk;27.3.13750724" > /dev/null
           NDK="$ANDROID_HOME/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin"
           $NDK/aarch64-linux-android24-clang -std=c11 -O3 -ffp-contract=off -fPIC -shared \
-            -Wall -Wextra -Werror -I native/cbench native/cbench/cbench.c -o libcbench_c.so
-          $NDK/llvm-readelf -d libcbench_c.so | grep NEEDED || true
+            -Wall -Wextra -Werror -I native/cbench native/cbench/cbench.c -o libcbench_c.so 2>&1 | tee -a /tmp/step.log
+          $NDK/llvm-readelf -d libcbench_c.so | grep NEEDED | tee -a /tmp/step.log || true
 
-      - name: Upload native lib
+      - name: Upload android lib
+        if: matrix.arch == 'native'
         uses: actions/upload-artifact@v7
         with:
           name: cbench-c-arm64-v8a
           path: libcbench_c.so
           retention-days: 7
+
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci_report.sh "native-${{ matrix.arch }}" /tmp/step.log 120
