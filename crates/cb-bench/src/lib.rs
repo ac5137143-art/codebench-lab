@@ -292,9 +292,11 @@ mod tests {
 
     #[test]
     fn int_sum_reference_values() {
-        // Pinned values computed by hand-checked reference implementation.
+        // Pinned values from tests/refdata.tsv (independent Python implementation).
         assert_eq!(int_sum(0), 0);
-        assert_eq!(int_sum(1), 0x1234_5678u32.rotate_left(13) as u64);
+        assert_eq!(int_sum(1), 1_693_380_264);
+        assert_eq!(int_sum(10), 304_853_492);
+        assert_eq!(int_sum(1_000), 3_439_201_077);
     }
 
     #[test]

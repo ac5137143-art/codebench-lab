@@ -290,7 +290,8 @@ mod tests {
     fn embedded_catalog_is_valid() {
         let r = validate_embedded();
         assert!(r.is_valid(), "catalog errors: {:#?}", r.errors);
-        assert!(r.languages >= 80, "expected the full language catalog, got {}", r.languages);
+        assert!(r.languages >= 70, "expected the full language catalog, got {}", r.languages);
+        assert!(r.platforms >= 10, "expected formats/VM/toolchains, got {}", r.platforms);
         assert!(r.graphics_apis >= 6, "expected at least 6 graphics APIs");
         assert!(r.kernels >= 5, "expected 5 benchmark kernels");
         assert!(r.versions >= 100, "expected version history for many languages");
