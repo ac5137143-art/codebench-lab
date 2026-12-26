@@ -68,7 +68,9 @@ impl std::fmt::Display for KernelError {
             KernelError::SizeOutOfRange { kernel, n, max } => {
                 write!(f, "kernel {kernel}: n={n} out of range (max {max})")
             }
-            KernelError::TooManyIterations(v) => write!(f, "iteration count {v} exceeds {MAX_ITERS}"),
+            KernelError::TooManyIterations(v) => {
+                write!(f, "iteration count {v} exceeds {MAX_ITERS}")
+            }
         }
     }
 }
@@ -117,19 +119,24 @@ pub fn digest(kernel: i32, n: u64) -> Result<u64, KernelError> {
 /// Returns `(digest, samples_ns)` where `samples_ns.len() == iters`.
 pub fn bench(kernel: i32, n: u64, warmup: u32, iters: u32) -> Result<(u64, Vec<f64>), KernelError> {
     validate(kernel, n, warmup, iters)?;
-    let mut last = 0u64;
     for _ in 0..warmup {
-        last = digest(kernel, n)?;
+        digest(kernel, n)?;
     }
     let mut samples = Vec::with_capacity(iters as usize);
+    let mut last: Option<u64> = None;
     for _ in 0..iters {
         let t0 = Instant::now();
         let d = digest(kernel, n)?;
         let dt = t0.elapsed().as_secs_f64() * 1e9;
-        last = d;
+        last = Some(d);
         samples.push(dt);
     }
-    Ok((last, samples))
+    // With zero timed iterations the digest is computed once so callers always get a value.
+    let digest_value = match last {
+        Some(d) => d,
+        None => digest(kernel, n)?,
+    };
+    Ok((digest_value, samples))
 }
 
 /// Kernel 0: LCG + rotate + XOR fold.

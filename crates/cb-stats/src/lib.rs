@@ -67,7 +67,11 @@ pub fn summary(samples: &[f64]) -> Option<Summary> {
     let iqr = q3 - q1;
     let lo = q1 - 1.5 * iqr;
     let hi = q3 + 1.5 * iqr;
-    let kept: Vec<f64> = sorted.iter().copied().filter(|&v| v >= lo && v <= hi).collect();
+    let kept: Vec<f64> = sorted
+        .iter()
+        .copied()
+        .filter(|&v| v >= lo && v <= hi)
+        .collect();
     let outliers_removed = n - kept.len();
     let trimmed_mean = if kept.is_empty() {
         mean

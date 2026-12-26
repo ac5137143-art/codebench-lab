@@ -2,6 +2,7 @@
  * Kernel specification v1; must match crates/cb-bench bit-for-bit.
  * Compile with -O3 -ffp-contract=off (no -ffast-math).
  */
+#define _POSIX_C_SOURCE 199309L /* clock_gettime(CLOCK_MONOTONIC) under -std=c11 */
 #include "cbench.h"
 
 #include <stddef.h>

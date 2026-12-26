@@ -8,7 +8,11 @@ use cb_bench::{digest, validate, KERNEL_DEFAULT_N, KERNEL_MAX_N, KERNEL_NAMES, M
 fn defaults_are_valid() {
     for k in 0..KERNEL_NAMES.len() {
         let n = KERNEL_DEFAULT_N[k];
-        assert!(n > 0 && n <= KERNEL_MAX_N[k], "default n for {}", KERNEL_NAMES[k]);
+        assert!(
+            n > 0 && n <= KERNEL_MAX_N[k],
+            "default n for {}",
+            KERNEL_NAMES[k]
+        );
         assert!(validate(k as i32, n, 0, 1).is_ok());
     }
 }
@@ -17,7 +21,11 @@ fn defaults_are_valid() {
 fn every_kernel_has_a_digest_for_small_n() {
     for k in 0..KERNEL_NAMES.len() {
         let d = digest(k as i32, 9).unwrap();
-        assert!(d > 0 || k == 0, "kernel {} produced zero digest for n=9", KERNEL_NAMES[k]);
+        assert!(
+            d > 0 || k == 0,
+            "kernel {} produced zero digest for n=9",
+            KERNEL_NAMES[k]
+        );
     }
 }
 
@@ -47,7 +55,10 @@ fn digests_match_refdata_if_present() {
         let name = parts.next().unwrap();
         let n: u64 = parts.next().unwrap().parse().unwrap();
         let expected: u64 = parts.next().unwrap().parse().unwrap();
-        let id = KERNEL_NAMES.iter().position(|&k| k == name).unwrap_or_else(|| panic!("unknown kernel {name}"));
+        let id = KERNEL_NAMES
+            .iter()
+            .position(|&k| k == name)
+            .unwrap_or_else(|| panic!("unknown kernel {name}"));
         let actual = digest(id as i32, n).unwrap();
         assert_eq!(actual, expected, "kernel {name} n={n}");
         checked += 1;

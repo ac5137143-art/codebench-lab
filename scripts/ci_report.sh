@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Posts the tail of a CI log to an issue so failures are diagnosable without Actions log access.
-# Usage: scripts/ci_report.sh "<job label>" <log file> [lines]
+# Usage: scripts/ci_report.sh "<workflow/job label>" <log file> [lines]
 set -euo pipefail
 LABEL="${1:?label required}"
 LOG="${2:-/tmp/ci.log}"

@@ -79,15 +79,26 @@ pub fn run_kernel_json(kernel: i32, n: i64, warmup: i32, iters: i32) -> String {
             s.push_str("]}");
             s
         }
-        Err(e) => format!("{{\"ok\":false,\"error\":\"{}\"}}", json_escape(&e.to_string())),
+        Err(e) => format!(
+            "{{\"ok\":false,\"error\":\"{}\"}}",
+            json_escape(&e.to_string())
+        ),
     }
 }
 
 /// Validates a catalog JSON string and returns the report as JSON.
 pub fn validate_catalog_json(json: &str) -> String {
     let r = cb_catalog::validate_str(json);
-    let errors: Vec<String> = r.errors.iter().map(|e| format!("\"{}\"", json_escape(e))).collect();
-    let warnings: Vec<String> = r.warnings.iter().map(|e| format!("\"{}\"", json_escape(e))).collect();
+    let errors: Vec<String> = r
+        .errors
+        .iter()
+        .map(|e| format!("\"{}\"", json_escape(e)))
+        .collect();
+    let warnings: Vec<String> = r
+        .warnings
+        .iter()
+        .map(|e| format!("\"{}\"", json_escape(e)))
+        .collect();
     format!(
         "{{\"valid\":{},\"languages\":{},\"platforms\":{},\"graphicsApis\":{},\"kernels\":{},\"versions\":{},\"errors\":[{}],\"warnings\":[{}]}}",
         r.is_valid(),
@@ -110,7 +121,9 @@ pub fn summary_json(samples: &[f64]) -> String {
 }
 
 fn read_double_array(env: &mut JNIEnv, arr: &JDoubleArray) -> Result<Vec<f64>, String> {
-    let len = env.get_array_length(arr).map_err(|e| format!("jni array length: {e}"))?;
+    let len = env
+        .get_array_length(arr)
+        .map_err(|e| format!("jni array length: {e}"))?;
     if len <= 0 {
         return Ok(Vec::new());
     }
@@ -118,7 +131,8 @@ fn read_double_array(env: &mut JNIEnv, arr: &JDoubleArray) -> Result<Vec<f64>, S
         return Err("sample array too large".to_string());
     }
     let mut buf = vec![0.0f64; len as usize];
-    env.get_double_array_region(arr, 0, &mut buf).map_err(|e| format!("jni array read: {e}"))?;
+    env.get_double_array_region(arr, 0, &mut buf)
+        .map_err(|e| format!("jni array read: {e}"))?;
     Ok(buf)
 }
 
@@ -130,16 +144,18 @@ fn jstring_to_string(env: &mut JNIEnv, s: &JString) -> Result<String, String> {
 
 #[no_mangle]
 pub extern "system" fn Java_dev_codebench_lab_native_Core_nativeKernelInfo<'local>(
-    mut env: JNIEnv<'local>,
+    env: JNIEnv<'local>,
     _class: JClass<'local>,
 ) -> jni::sys::jstring {
     let s = kernel_info_json();
-    env.new_string(s).map(|js| js.into_raw()).unwrap_or(std::ptr::null_mut())
+    env.new_string(s)
+        .map(|js| js.into_raw())
+        .unwrap_or(std::ptr::null_mut())
 }
 
 #[no_mangle]
 pub extern "system" fn Java_dev_codebench_lab_native_Core_nativeRunKernel<'local>(
-    mut env: JNIEnv<'local>,
+    env: JNIEnv<'local>,
     _class: JClass<'local>,
     kernel: jint,
     n: jlong,
@@ -147,15 +163,19 @@ pub extern "system" fn Java_dev_codebench_lab_native_Core_nativeRunKernel<'local
     iters: jint,
 ) -> jni::sys::jstring {
     let s = run_kernel_json(kernel, n, warmup, iters);
-    env.new_string(s).map(|js| js.into_raw()).unwrap_or(std::ptr::null_mut())
+    env.new_string(s)
+        .map(|js| js.into_raw())
+        .unwrap_or(std::ptr::null_mut())
 }
 
 #[no_mangle]
 pub extern "system" fn Java_dev_codebench_lab_native_Core_nativeCatalog<'local>(
-    mut env: JNIEnv<'local>,
+    env: JNIEnv<'local>,
     _class: JClass<'local>,
 ) -> jni::sys::jstring {
-    env.new_string(cb_catalog::CATALOG_JSON).map(|js| js.into_raw()).unwrap_or(std::ptr::null_mut())
+    env.new_string(cb_catalog::CATALOG_JSON)
+        .map(|js| js.into_raw())
+        .unwrap_or(std::ptr::null_mut())
 }
 
 #[no_mangle]
@@ -164,12 +184,13 @@ pub extern "system" fn Java_dev_codebench_lab_native_Core_nativeValidateCatalog<
     _class: JClass<'local>,
     json: JString<'local>,
 ) -> jni::sys::jstring {
-    let input = match jstring_to_string(&mut env, &json) {
-        Ok(s) => s,
+    let out = match jstring_to_string(&mut env, &json) {
+        Ok(input) => validate_catalog_json(&input),
         Err(e) => format!("{{\"valid\":false,\"errors\":[\"{}\"]}}", json_escape(&e)),
     };
-    let out = if input.starts_with("{\"valid\":false") { input } else { validate_catalog_json(&input) };
-    env.new_string(out).map(|js| js.into_raw()).unwrap_or(std::ptr::null_mut())
+    env.new_string(out)
+        .map(|js| js.into_raw())
+        .unwrap_or(std::ptr::null_mut())
 }
 
 #[no_mangle]
@@ -182,12 +203,14 @@ pub extern "system" fn Java_dev_codebench_lab_native_Core_nativeSummary<'local>(
         Ok(vec) => summary_json(&vec),
         Err(e) => format!("{{\"error\":\"{}\"}}", json_escape(&e)),
     };
-    env.new_string(out).map(|js| js.into_raw()).unwrap_or(std::ptr::null_mut())
+    env.new_string(out)
+        .map(|js| js.into_raw())
+        .unwrap_or(std::ptr::null_mut())
 }
 
 #[no_mangle]
 pub extern "system" fn Java_dev_codebench_lab_native_Core_nativeHostSelfTest<'local>(
-    mut env: JNIEnv<'local>,
+    env: JNIEnv<'local>,
     _class: JClass<'local>,
 ) -> jni::sys::jstring {
     let mut out = String::from("{\"kernels\":{");
@@ -202,7 +225,11 @@ pub extern "system" fn Java_dev_codebench_lab_native_Core_nativeHostSelfTest<'lo
         }
         match cb_bench::digest(id as i32, small_n) {
             Ok(d) => out.push_str(&format!("\"{}\":\"{}\"", cb_bench::KERNEL_NAMES[id], d)),
-            Err(e) => out.push_str(&format!("\"{}\":\"ERR:{}\"", cb_bench::KERNEL_NAMES[id], json_escape(&e.to_string()))),
+            Err(e) => out.push_str(&format!(
+                "\"{}\":\"ERR:{}\"",
+                cb_bench::KERNEL_NAMES[id],
+                json_escape(&e.to_string())
+            )),
         }
     }
     out.push_str("}}");
@@ -211,11 +238,16 @@ pub extern "system" fn Java_dev_codebench_lab_native_Core_nativeHostSelfTest<'lo
 
 #[no_mangle]
 pub extern "system" fn Java_dev_codebench_lab_native_Core_nativeVersion<'local>(
-    mut env: JNIEnv<'local>,
+    env: JNIEnv<'local>,
     _class: JClass<'local>,
 ) -> jni::sys::jstring {
-    let v = format!("cbench-core {CORE_VERSION} (rust {})", rustc_version_placeholder());
-    env.new_string(v).map(|js| js.into_raw()).unwrap_or(std::ptr::null_mut())
+    let v = format!(
+        "cbench-core {CORE_VERSION} (rust {})",
+        rustc_version_placeholder()
+    );
+    env.new_string(v)
+        .map(|js| js.into_raw())
+        .unwrap_or(std::ptr::null_mut())
 }
 
 /// `env!` is not available for rustc version; keep a stable placeholder replaced at build time is not
@@ -282,5 +314,4 @@ mod tests {
     fn escape_works() {
         assert_eq!(json_escape("a\"b\\c\nd"), "a\\\"b\\\\c\\nd");
     }
-
 }

@@ -11,7 +11,13 @@ use serde_json::Value;
 pub const CATALOG_JSON: &str = include_str!("../catalog/catalog.json");
 
 /// Known technology kinds.
-pub const KINDS: [&str; 5] = ["language", "format", "virtual_machine", "toolchain", "graphics_api"];
+pub const KINDS: [&str; 5] = [
+    "language",
+    "format",
+    "virtual_machine",
+    "toolchain",
+    "graphics_api",
+];
 
 /// Known technology categories.
 pub const CATEGORIES: [&str; 12] = [
@@ -70,22 +76,29 @@ impl ValidationReport {
 }
 
 fn non_empty_str(v: &Value, key: &str) -> bool {
-    v.get(key).and_then(|x| x.as_str()).map(|s| !s.trim().is_empty()).unwrap_or(false)
+    v.get(key)
+        .and_then(|x| x.as_str())
+        .map(|s| !s.trim().is_empty())
+        .unwrap_or(false)
 }
 
 fn non_empty_str_array(v: &Value, key: &str) -> bool {
     v.get(key)
         .and_then(|x| x.as_array())
-        .map(|a| !a.is_empty() && a.iter().all(|e| e.as_str().map(|s| !s.trim().is_empty()).unwrap_or(false)))
+        .map(|a| {
+            !a.is_empty()
+                && a.iter()
+                    .all(|e| e.as_str().map(|s| !s.trim().is_empty()).unwrap_or(false))
+        })
         .unwrap_or(false)
 }
 
 /// Valid identifier: lowercase latin/digits and `+`, `#`, `.`, `_`, `-`.
 fn valid_id(id: &str) -> bool {
     !id.is_empty()
-        && id
-            .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '+' | '#' | '.' | '_' | '-'))
+        && id.chars().all(|c| {
+            c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '+' | '#' | '.' | '_' | '-')
+        })
 }
 
 /// Parses the embedded catalog.
@@ -129,7 +142,9 @@ pub fn validate_value(root: &Value, report: &mut ValidationReport) {
             let id = t.get("id").and_then(|v| v.as_str()).unwrap_or("");
             let label = format!("technologies[{i}] ({id})");
             if !valid_id(id) {
-                report.errors.push(format!("{label}: invalid or missing id"));
+                report
+                    .errors
+                    .push(format!("{label}: invalid or missing id"));
             } else if seen_ids.iter().any(|s| s == id) {
                 report.errors.push(format!("{label}: duplicate id"));
             } else {
@@ -153,7 +168,9 @@ pub fn validate_value(root: &Value, report: &mut ValidationReport) {
             }
             for key in ["features", "advantages", "limitations"] {
                 if !non_empty_str_array(t, key) {
-                    report.errors.push(format!("{label}: missing or empty {key}"));
+                    report
+                        .errors
+                        .push(format!("{label}: missing or empty {key}"));
                 }
             }
             if kind == "language" {
@@ -165,11 +182,15 @@ pub fn validate_value(root: &Value, report: &mut ValidationReport) {
                     Some(rt) if rt.is_object() => {
                         for key in ["compiled", "jit", "vm", "gc", "managed"] {
                             if rt.get(key).and_then(|v| v.as_bool()).is_none() {
-                                report.errors.push(format!("{label}: runtime.{key} is not a bool"));
+                                report
+                                    .errors
+                                    .push(format!("{label}: runtime.{key} is not a bool"));
                             }
                         }
                     }
-                    _ => report.errors.push(format!("{label}: missing runtime object")),
+                    _ => report
+                        .errors
+                        .push(format!("{label}: missing runtime object")),
                 }
             } else {
                 report.platforms += 1;
@@ -192,7 +213,9 @@ pub fn validate_value(root: &Value, report: &mut ValidationReport) {
                             report.errors.push(format!("{vlabel}: missing year"));
                         }
                         if v.get("verified").and_then(|x| x.as_bool()).is_none() {
-                            report.errors.push(format!("{vlabel}: missing verified flag"));
+                            report
+                                .errors
+                                .push(format!("{vlabel}: missing verified flag"));
                         }
                         if !non_empty_str_array(v, "notes") {
                             report.errors.push(format!("{vlabel}: missing notes"));
@@ -200,14 +223,21 @@ pub fn validate_value(root: &Value, report: &mut ValidationReport) {
                         report.versions += 1;
                     }
                 }
-                Some(_) => report.errors.push(format!("{label}: versions is not an array")),
+                Some(_) => report
+                    .errors
+                    .push(format!("{label}: versions is not an array")),
                 None => {}
             }
             // Code samples: optional.
             if let Some(Value::Array(samples)) = t.get("code_samples") {
                 for (j, s) in samples.iter().enumerate() {
-                    if !non_empty_str(s, "title") || !non_empty_str(s, "lang") || !non_empty_str(s, "code") {
-                        report.errors.push(format!("{label}.code_samples[{j}]: incomplete sample"));
+                    if !non_empty_str(s, "title")
+                        || !non_empty_str(s, "lang")
+                        || !non_empty_str(s, "code")
+                    {
+                        report
+                            .errors
+                            .push(format!("{label}.code_samples[{j}]: incomplete sample"));
                     }
                 }
             }
@@ -228,8 +258,13 @@ pub fn validate_value(root: &Value, report: &mut ValidationReport) {
             } else {
                 seen_ids.push(id.to_string());
             }
-            if !non_empty_str(g, "name") || !non_empty_str(g, "short") || !non_empty_str(g, "description") {
-                report.errors.push(format!("{label}: missing name/short/description"));
+            if !non_empty_str(g, "name")
+                || !non_empty_str(g, "short")
+                || !non_empty_str(g, "description")
+            {
+                report
+                    .errors
+                    .push(format!("{label}: missing name/short/description"));
             }
             if !non_empty_str_array(g, "versions") {
                 report.errors.push(format!("{label}: missing versions"));
@@ -239,7 +274,9 @@ pub fn validate_value(root: &Value, report: &mut ValidationReport) {
             }
             for key in ["features", "advantages", "limitations"] {
                 if !non_empty_str_array(g, key) {
-                    report.errors.push(format!("{label}: missing or empty {key}"));
+                    report
+                        .errors
+                        .push(format!("{label}: missing or empty {key}"));
                 }
             }
             report.graphics_apis += 1;
@@ -257,20 +294,31 @@ pub fn validate_value(root: &Value, report: &mut ValidationReport) {
             match id {
                 Some(id) if id <= 1000 => {
                     if kernel_ids.contains(&id) {
-                        report.errors.push(format!("{label}: duplicate kernel id {id}"));
+                        report
+                            .errors
+                            .push(format!("{label}: duplicate kernel id {id}"));
                     } else {
                         kernel_ids.push(id);
                     }
                 }
                 _ => report.errors.push(format!("{label}: bad kernel id")),
             }
-            for key in ["name", "unit", "description", "algorithm", "verification", "limitations"] {
+            for key in [
+                "name",
+                "unit",
+                "description",
+                "algorithm",
+                "verification",
+                "limitations",
+            ] {
                 if !non_empty_str(k, key) {
                     report.errors.push(format!("{label}: missing {key}"));
                 }
             }
             if k.get("default_n").and_then(|v| v.as_u64()).unwrap_or(0) == 0 {
-                report.errors.push(format!("{label}: default_n must be > 0"));
+                report
+                    .errors
+                    .push(format!("{label}: default_n must be > 0"));
             }
             if k.get("max_n").and_then(|v| v.as_u64()).unwrap_or(0) == 0 {
                 report.errors.push(format!("{label}: max_n must be > 0"));
@@ -290,11 +338,22 @@ mod tests {
     fn embedded_catalog_is_valid() {
         let r = validate_embedded();
         assert!(r.is_valid(), "catalog errors: {:#?}", r.errors);
-        assert!(r.languages >= 70, "expected the full language catalog, got {}", r.languages);
-        assert!(r.platforms >= 10, "expected formats/VM/toolchains, got {}", r.platforms);
+        assert!(
+            r.languages >= 70,
+            "expected the full language catalog, got {}",
+            r.languages
+        );
+        assert!(
+            r.platforms >= 10,
+            "expected formats/VM/toolchains, got {}",
+            r.platforms
+        );
         assert!(r.graphics_apis >= 6, "expected at least 6 graphics APIs");
         assert!(r.kernels >= 5, "expected 5 benchmark kernels");
-        assert!(r.versions >= 100, "expected version history for many languages");
+        assert!(
+            r.versions >= 100,
+            "expected version history for many languages"
+        );
     }
 
     #[test]
