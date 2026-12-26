@@ -6,25 +6,20 @@ use cb_bench::{digest, validate, KERNEL_DEFAULT_N, KERNEL_MAX_N, KERNEL_NAMES, M
 
 #[test]
 fn defaults_are_valid() {
-    for k in 0..KERNEL_NAMES.len() {
+    for (k, name) in KERNEL_NAMES.iter().enumerate() {
         let n = KERNEL_DEFAULT_N[k];
-        assert!(
-            n > 0 && n <= KERNEL_MAX_N[k],
-            "default n for {}",
-            KERNEL_NAMES[k]
-        );
+        assert!(n > 0 && n <= KERNEL_MAX_N[k], "default n for {name}");
         assert!(validate(k as i32, n, 0, 1).is_ok());
     }
 }
 
 #[test]
 fn every_kernel_has_a_digest_for_small_n() {
-    for k in 0..KERNEL_NAMES.len() {
+    for (k, name) in KERNEL_NAMES.iter().enumerate() {
         let d = digest(k as i32, 9).unwrap();
         assert!(
             d > 0 || k == 0,
-            "kernel {} produced zero digest for n=9",
-            KERNEL_NAMES[k]
+            "kernel {name} produced zero digest for n=9"
         );
     }
 }
@@ -43,7 +38,7 @@ fn limits_are_enforced() {
 fn digests_match_refdata_if_present() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/refdata.tsv");
     let Ok(text) = std::fs::read_to_string(&path) else {
-        eprintln!("refdata.tsv not found at {}; run cb-refgen", path.display());
+        eprintln!("refdata.tsv not found at {}; run scripts/gen_refdata.py", path.display());
         return;
     };
     let mut checked = 0;
