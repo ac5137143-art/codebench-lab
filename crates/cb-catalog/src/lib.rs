@@ -266,8 +266,31 @@ pub fn validate_value(root: &Value, report: &mut ValidationReport) {
                     .errors
                     .push(format!("{label}: missing name/short/description"));
             }
-            if !non_empty_str_array(g, "versions") {
-                report.errors.push(format!("{label}: missing versions"));
+            match g.get("versions") {
+                Some(Value::Array(vs)) if !vs.is_empty() => {
+                    let mut seen_ver: Vec<String> = Vec::new();
+                    for (j, v) in vs.iter().enumerate() {
+                        let ver = v.get("version").and_then(|x| x.as_str()).unwrap_or("");
+                        let vlabel = format!("{label}.versions[{j}] ({ver})");
+                        if ver.trim().is_empty() {
+                            report.errors.push(format!("{vlabel}: missing version"));
+                        } else if seen_ver.iter().any(|s| s == ver) {
+                            report.errors.push(format!("{vlabel}: duplicate version"));
+                        } else {
+                            seen_ver.push(ver.to_string());
+                        }
+                        if !non_empty_str(v, "year") {
+                            report.errors.push(format!("{vlabel}: missing year"));
+                        }
+                        if !non_empty_str_array(v, "notes") {
+                            report.errors.push(format!("{vlabel}: missing notes"));
+                        }
+                    }
+                }
+                Some(_) => report
+                    .errors
+                    .push(format!("{label}: versions is empty or not an array")),
+                None => report.errors.push(format!("{label}: missing versions")),
             }
             if !non_empty_str_array(g, "platforms") {
                 report.errors.push(format!("{label}: missing platforms"));

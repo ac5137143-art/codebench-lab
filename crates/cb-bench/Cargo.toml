@@ -6,4 +6,3 @@ license.workspace = true
 description = "Deterministic compute kernels and timing harness for CodeBench Lab"
 
 [dependencies]
-cb-stats = { path = "../cb-stats" }
