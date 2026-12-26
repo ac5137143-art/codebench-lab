@@ -88,7 +88,8 @@ object BenchEngine {
             return KernelRunResult(kernelId, name, EngineKind.RUST, n, warmup, iters, null, DoubleArray(0), null,
                 out.optString("error", "native error"))
         }
-        val digest = out.optString("digest").toLongOrNull()
+        // Rust serialises the digest as an unsigned u64 decimal string; keep the bits in a Long.
+        val digest = out.optString("digest").toULongOrNull()?.toLong()
         val arr = out.optJSONArray("samples") ?: org.json.JSONArray()
         val samples = DoubleArray(arr.length()) { arr.optDouble(it, 0.0) }
         onProgress(total, total)

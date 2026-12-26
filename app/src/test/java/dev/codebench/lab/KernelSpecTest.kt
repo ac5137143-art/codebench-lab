@@ -35,8 +35,8 @@ class KernelSpecTest {
             val v = vectors.getJSONObject(i)
             val id = v.getInt("id")
             val n = v.getLong("n")
-            val expected = v.getString("digest").toLong()
-            val actual = Kernels.digest(id, n)
+            val expected = v.getString("digest")
+            val actual = java.lang.Long.toUnsignedString(Kernels.digest(id, n))
             assertEquals("kernel ${v.getString("kernel")} n=$n", expected, actual)
         }
     }

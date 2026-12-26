@@ -78,7 +78,7 @@ class ResultsDb(context: Context) : SQLiteOpenHelper(context.applicationContext,
             put("n", record.n)
             put("warmup", record.warmup)
             put("iters", record.iters)
-            put("digest", record.digest?.toString())
+            put("digest", record.digest?.let { java.lang.Long.toUnsignedString(it) })
             put("median_ns", record.medianNs)
             put("mean_ns", record.meanNs)
             put("min_ns", record.minNs)
@@ -114,7 +114,7 @@ class ResultsDb(context: Context) : SQLiteOpenHelper(context.applicationContext,
                         n = c.getLong(5),
                         warmup = c.getInt(6),
                         iters = c.getInt(7),
-                        digest = c.getString(8)?.toLongOrNull(),
+                        digest = c.getString(8)?.toULongOrNull()?.toLong(),
                         medianNs = c.getDouble(9),
                         meanNs = c.getDouble(10),
                         minNs = c.getDouble(11),

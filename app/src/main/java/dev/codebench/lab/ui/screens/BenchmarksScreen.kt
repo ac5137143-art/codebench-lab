@@ -262,7 +262,7 @@ private fun ResultCard(r: KernelRunResult) {
                 return@Column
             }
             val s = r.stats!!
-            Text("Дайджест: ${r.digest}  (итераций: ${r.iters}, прогрев: ${r.warmup})",
+            Text("Дайджест: ${r.digest?.let { java.lang.Long.toUnsignedString(it) }}  (итераций: ${r.iters}, прогрев: ${r.warmup})",
                 style = MaterialTheme.typography.bodySmall)
             Text("Медиана: ${BenchEngine.formatMs(s.median)} · среднее: ${BenchEngine.formatMs(s.mean)}",
                 style = MaterialTheme.typography.bodySmall)

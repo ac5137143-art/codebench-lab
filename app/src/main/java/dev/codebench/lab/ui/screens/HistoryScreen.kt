@@ -59,7 +59,7 @@ fun HistoryScreen(state: AppState) {
                         } else {
                             Text("медиана ${BenchEngine.formatMs(r.medianNs)} · p95 ${BenchEngine.formatMs(r.p95Ns)} · σ ${String.format(Locale.US, "%.3f", r.stddevNs / 1e6)} мс · выбросов ${r.outliersRemoved}",
                                 style = MaterialTheme.typography.bodySmall)
-                            Text("дайджест ${r.digest} · итераций ${r.iters} · прогрев ${r.warmup} · ${r.deviceModel} (${r.abi}, ${r.cores} ядер)",
+                            Text("дайджест ${r.digest?.let { java.lang.Long.toUnsignedString(it) }} · итераций ${r.iters} · прогрев ${r.warmup} · ${r.deviceModel} (${r.abi}, ${r.cores} ядер)",
                                 style = MaterialTheme.typography.labelSmall)
                         }
                     }
