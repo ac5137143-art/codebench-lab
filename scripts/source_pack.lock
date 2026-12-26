@@ -1,0 +1,12 @@
+{
+ "parts": [
+  {"url": "https://paste.rs/NFWgz", "sha256": "6606952ea8f1fdd09ab09ecea89c4092f46101ff8951e85e63a629f8c81f9105"},
+  {"url": "https://paste.rs/4Nvkc", "sha256": "e5b91a15896850b4a776547c2fa0b6c9813642892d0b64ad346bfdea76ed2f8d"},
+  {"url": "https://paste.rs/oZqeg", "sha256": "743fc43caabbe3f080e77d4e6f6d10b754018550cf2b4f817848afba91f42795"},
+  {"url": "https://paste.rs/rlG7G", "sha256": "f5b47d1d4b06adbd2ef7307f31b291e2d4086e83f54eea6054df49d584d7eb27"}
+ ],
+ "format": "base64(xz(tar)) per part",
+ "files": 83,
+ "seq": 12,
+ "note": "v0.3: 10 kernels (scene_render, sha256, ray_trace, image_filter, gpu_compute), GPU engine, Vulkan probe, units/categories"
+}
