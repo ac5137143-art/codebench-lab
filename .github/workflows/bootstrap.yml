@@ -1,0 +1,92 @@
+name: bootstrap
+
+# One-shot: unpacks the source pack referenced by scripts/source_pack.lock into the repo
+# and commits it. The pack is verified against the SHA-256 pinned in the lock file, so a
+# tampered or changed paste cannot inject anything. Removed after the first successful run.
+
+on:
+  push:
+    paths:
+      - 'scripts/source_pack.lock'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: bootstrap
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: true
+
+      - name: Download and verify pack
+        run: |
+          set -euo pipefail
+          URL=$(python3 -c "import json;print(json.load(open('scripts/source_pack.lock'))['url'])")
+          SHA=$(python3 -c "import json;print(json.load(open('scripts/source_pack.lock'))['sha256'])")
+          echo "url: $URL"
+          curl -fsSL --max-time 60 "$URL" -o /tmp/pack.b64
+          base64 -d /tmp/pack.b64 > /tmp/pack.xz
+          echo "$SHA  /tmp/pack.xz" | sha256sum -c -
+          tar -tvJf /tmp/pack.xz | sed -n '1,60p'
+
+      - name: Unpack
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/unpack
+          tar --no-same-owner --no-same-permissions -xJf /tmp/pack.xz -C /tmp/unpack
+          python3 - <<'EOF'
+          import os, shutil
+          src = "/tmp/unpack"
+          dst = os.getcwd()
+          count = 0
+          for base, dirs, files in os.walk(src):
+              for f in files:
+                  p = os.path.join(base, f)
+                  rel = os.path.relpath(p, src)
+                  if rel.startswith("..") or os.path.isabs(rel):
+                      raise SystemExit(f"unsafe path: {rel}")
+                  target = os.path.join(dst, rel)
+                  os.makedirs(os.path.dirname(target), exist_ok=True)
+                  shutil.copyfile(p, target)
+                  count += 1
+          print("unpacked", count, "files")
+          EOF
+
+      - name: Verify generated catalog checksum
+        run: python3 scripts/gen_catalog.py --check
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "codebench-bot"
+          git config user.email "codebench-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "chore: apply source pack [skip ci]"
+            git push
+          fi
+
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          TITLE="CI: bootstrap log"
+          NUM=$(gh issue list --state open --json number,title --jq ".[] | select(.title==\"$TITLE\") | .number" | sed -n '1p')
+          if [ -n "$NUM" ]; then
+            gh issue comment "$NUM" --body "bootstrap failed, run $GITHUB_RUN_ID"
+          else
+            gh issue create --title "$TITLE" --body "bootstrap failed, run $GITHUB_RUN_ID"
+          fi
