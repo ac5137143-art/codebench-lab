@@ -1,0 +1,10 @@
+{
+ "parts": [
+  {"url": "https://paste.rs/s2EBV", "sha256": "832eaba5754b1f08b7ad022b0552a32486a22ba4b68450fea2ba2098e9703bee"},
+  {"url": "https://paste.rs/5Zuye", "sha256": "8646a35d3a4553fa9599909e5784f3b71109f0b76238a1c1ee895361e4a37c1d"}
+ ],
+ "format": "base64(xz(tar)) per part",
+ "files": 80,
+ "seq": 11,
+ "note": "Source pack (core + app v0.2 + docs): scoring/grades, crash fixes"
+}
