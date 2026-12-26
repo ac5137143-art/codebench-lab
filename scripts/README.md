@@ -9,3 +9,5 @@
 All generated files are verified in CI: Rust, C and Kotlin engines must reproduce the same digests.
 
 Note: `.github/workflows/bootstrap.yml` is a one-shot helper that unpacks a SHA-256-pinned source pack; it is deleted after the initial import.
+
+CI trigger note: pushes made by `GITHUB_TOKEN` (bootstrap commits, keystore bootstrap) do not start new workflow runs; a user-authored commit is needed to re-run CI on the applied tree.
