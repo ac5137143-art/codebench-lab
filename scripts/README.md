@@ -7,3 +7,5 @@
 - `ci_report.sh` — posts the tail of a CI log to an issue (used by workflows on failure).
 
 All generated files are verified in CI: Rust, C and Kotlin engines must reproduce the same digests.
+
+Note: `.github/workflows/bootstrap.yml` is a one-shot helper that unpacks a SHA-256-pinned source pack; it is deleted after the initial import.
