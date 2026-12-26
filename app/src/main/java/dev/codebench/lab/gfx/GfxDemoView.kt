@@ -22,7 +22,7 @@ class GfxDemoView(context: Context) : GLSurfaceView(context) {
     /** Called when shader compilation/linking fails. */
     var onError: ((String) -> Unit)? = null
 
-    private val renderer = DemoRenderer(this, onReady, onError)
+    private val renderer = DemoRenderer(this)
 
     init {
         setEGLContextClientVersion(3)
@@ -42,11 +42,7 @@ class GfxDemoView(context: Context) : GLSurfaceView(context) {
         requestRender()
     }
 
-    private class DemoRenderer(
-        private val view: GfxDemoView,
-        private val onReady: ((String) -> Unit)?,
-        private val onError: ((String) -> Unit)?,
-    ) : Renderer {
+    private class DemoRenderer(private val view: GfxDemoView) : Renderer {
         private var program = 0
         private var vao = 0
         private var vbo = 0
@@ -54,6 +50,8 @@ class GfxDemoView(context: Context) : GLSurfaceView(context) {
         private var uScale = -1
         private var uMaxIter = -1
         private var maxIter = 120
+        private var glVersionString = "unknown"
+        private var frameVerified = false
 
         private var centerRe = -0.75f
         private var centerIm = 0.0f
@@ -71,7 +69,7 @@ class GfxDemoView(context: Context) : GLSurfaceView(context) {
             val vs = compile(GLES30.GL_VERTEX_SHADER, VERT_SRC)
             val fs = compile(GLES30.GL_FRAGMENT_SHADER, FRAG_SRC)
             if (vs == 0 || fs == 0) {
-                onError?.invoke("shader compile failed: ${GLES30.glGetError()}")
+                dev.codebench.lab.compat.GfxProbe.markError("shader compile failed"); view.onError?.invoke("shader compile failed: ${GLES30.glGetError()}")
                 return
             }
             program = GLES30.glCreateProgram()
@@ -81,7 +79,7 @@ class GfxDemoView(context: Context) : GLSurfaceView(context) {
             val status = IntArray(1)
             GLES30.glGetProgramiv(program, GLES30.GL_LINK_STATUS, status, 0)
             if (status[0] != GLES30.GL_TRUE) {
-                onError?.invoke("program link failed: ${GLES30.glGetProgramInfoLog(program)}")
+                dev.codebench.lab.compat.GfxProbe.markError("program link failed"); view.onError?.invoke("program link failed: ${GLES30.glGetProgramInfoLog(program)}")
                 return
             }
             GLES30.glDeleteShader(vs)
@@ -99,7 +97,8 @@ class GfxDemoView(context: Context) : GLSurfaceView(context) {
             GLES30.glEnableVertexAttribArray(loc)
             GLES30.glVertexAttribPointer(loc, 2, GLES30.GL_FLOAT, false, 0, 0)
             val version = GLES30.glGetString(GLES30.GL_VERSION) ?: "unknown"
-            view.post { onReady?.invoke(version) }
+            glVersionString = version
+            view.post { view.onReady?.invoke(version) }
         }
 
         override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
@@ -116,6 +115,10 @@ class GfxDemoView(context: Context) : GLSurfaceView(context) {
             GLES30.glUniform1i(uMaxIter, maxIter)
             GLES30.glBindVertexArray(vao)
             GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+            if (!frameVerified) {
+                frameVerified = true
+                dev.codebench.lab.compat.GfxProbe.markVerified(glVersionString)
+            }
         }
 
         private fun compile(type: Int, src: String): Int {
@@ -125,7 +128,7 @@ class GfxDemoView(context: Context) : GLSurfaceView(context) {
             val status = IntArray(1)
             GLES30.glGetShaderiv(sh, GLES30.GL_COMPILE_STATUS, status, 0)
             if (status[0] != GLES30.GL_TRUE) {
-                onError?.invoke("shader log: ${GLES30.glGetShaderInfoLog(sh)}")
+                view.onError?.invoke("shader log: ${GLES30.glGetShaderInfoLog(sh)}")
                 GLES30.glDeleteShader(sh)
                 return 0
             }

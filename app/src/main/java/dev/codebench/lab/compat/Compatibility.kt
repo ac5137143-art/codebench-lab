@@ -100,7 +100,7 @@ object Compatibility {
             val patch = level and 0xFFF
             out.add(Capability("GPU", "Vulkan версия (declared)", SupportStatus.DECLARED, "$major.$minor.$patch"))
         }
-        val glDeclared = pm.systemAvailableFeatures.any { it.name == PackageManager.FEATURE_OPENGLES_EXTENSION_PACK || it.name == PackageManager.FEATURE_OPENGLES_EXTENSIONS }
+        val glDeclared = pm.systemAvailableFeatures.any { it.name == PackageManager.FEATURE_OPENGLES_EXTENSION_PACK }
         out.add(Capability("GPU", "GLES extension pack", if (glDeclared) SupportStatus.DECLARED else SupportStatus.UNSUPPORTED,
             if (glDeclared) "FEATURE_OPENGLES_EXTENSION_PACK" else "нет feature"))
     }
@@ -147,40 +147,30 @@ object Compatibility {
             return
         }
         out.add(Capability("GPU", "EGL", SupportStatus.DETECTED, "${major[0]}.${minor[0]}"))
-        try {
-            val vendor = GLES30.glGetString(GLES30.GL_VENDOR) ?: "unknown"
-            val renderer = GLES30.glGetString(GLES30.GL_RENDERER) ?: "unknown"
-            val version = GLES30.glGetString(GLES30.GL_VERSION) ?: "unknown"
-            out.add(Capability("GPU", "GPU vendor", SupportStatus.DETECTED, vendor))
-            out.add(Capability("GPU", "GPU renderer", SupportStatus.DETECTED, renderer))
-            out.add(Capability("GPU", "OpenGL ES (строка версии)", SupportStatus.DETECTED, version))
-            val glMajor = IntArray(1); val glMinor = IntArray(1)
-            val glVersion = glGetVersion(glMajor, glMinor)
-            out.add(Capability("GPU", "OpenGL ES", SupportStatus.DETECTED, "$glVersion"))
-        } catch (t: Throwable) {
-            out.add(Capability("GPU", "OpenGL ES", SupportStatus.UNAVAILABLE, t.message ?: t.toString()))
+        // glGetString needs a current context; without one it returns null. The demo renderer
+        // fills GfxProbe with the real GLES version once a frame has been rendered.
+        val verified = GfxProbe.verifiedVersion
+        if (verified != null) {
+            out.add(Capability("GPU", "OpenGL ES (строка версии)", SupportStatus.DETECTED, verified))
+            out.add(Capability("GPU", "GLES 3.0 шейдеры и кадр (проверено)", SupportStatus.VERIFIED,
+                "программа скомпилирована и связана, кадр отрисован"))
+        } else {
+            val hint = GfxProbe.lastError?.let { "ошибка: $it" } ?: "откройте GLES 3.0 демо для фактической проверки"
+            out.add(Capability("GPU", "GLES 3.0 шейдеры (проверено)", SupportStatus.UNAVAILABLE, hint))
         }
-        // Real GLES 3.0 capability check: compile a trivial shader (verified, not just declared).
-        val verified = GfxProbe.verifyShader()
-        out.add(Capability("GPU", "GLES 3.0 шейдер (проверено)", if (verified) SupportStatus.VERIFIED else SupportStatus.UNSUPPORTED,
-            if (verified) "вершинный и фрагментный шейдеры скомпилированы" else GfxProbe.lastError))
-        val extCount = try { GLES30.glGetString(GLES30.GL_EXTENSIONS)?.split(' ')?.size ?: 0 } catch (_: Throwable) { 0 }
-        out.add(Capability("GPU", "GLES расширений доступно", SupportStatus.DETECTED, extCount.toString()))
-    }
-
-    /** Returns the GLES version reported by the driver (`glGetString(GL_VERSION)` parsed). */
-    private fun glGetVersion(major: IntArray, minor: IntArray): String {
-        try {
-            val s = GLES30.glGetString(GLES30.GL_VERSION) ?: return "unknown"
-            val m = Regex("OpenGL ES (\\d+)\\.(\\d+)").find(s)
-            if (m != null) {
-                major[0] = m.groupValues[1].toInt()
-                minor[0] = m.groupValues[2].toInt()
-                return "OpenGL ES ${major[0]}.${minor[0]}"
-            }
-            return s
-        } catch (_: Throwable) {
-            return "unknown"
+        val vulkanDeclared = context.packageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION)
+        out.add(Capability("GPU", "Vulkan (заявлено системой)",
+            if (vulkanDeclared) SupportStatus.DECLARED else SupportStatus.UNSUPPORTED,
+            if (vulkanDeclared) "FEATURE_VULKAN_HARDWARE_VERSION; реальный Vulkan-тест в v0.1 не выполняется" else "нет feature"))
+        val level = try {
+            context.packageManager.systemAvailableFeatures
+                .firstOrNull { it.name == PackageManager.FEATURE_VULKAN_HARDWARE_VERSION }?.version
+        } catch (_: Throwable) { null }
+        if (level != null) {
+            val vMajor = (level shr 22) and 0x7F
+            val vMinor = (level shr 12) and 0x3FF
+            val vPatch = level and 0xFFF
+            out.add(Capability("GPU", "Vulkan версия (declared)", SupportStatus.DECLARED, "$vMajor.$vMinor.$vPatch"))
         }
     }
 

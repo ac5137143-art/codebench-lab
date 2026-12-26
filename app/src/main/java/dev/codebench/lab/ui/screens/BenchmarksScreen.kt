@@ -180,6 +180,7 @@ fun BenchmarksScreen(state: AppState) {
                         iters = ui.iters,
                         isCancelled = { ui.cancel.get() },
                         onProgress = { d, t -> ui.progress = d.toFloat() / t.coerceAtLeast(1) },
+                        onResult = { },
                     )
                     android.os.Handler(android.os.Looper.getMainLooper()).post {
                         ui.running = false

@@ -45,7 +45,7 @@ fun SourceScreen(state: AppState) {
         return
     }
     if (techId != null) {
-        val t = state.catalog.technology(techId)
+        val t = state.catalog.technology(techId ?: "")
         if (t != null) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
