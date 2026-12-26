@@ -1,0 +1,30 @@
+{
+ "c": [
+  {
+   "title": "Сумма массива",
+   "lang": "c",
+   "code": "#include <stdint.h>\nuint64_t sum(const uint64_t *a, size_t n) {\n    uint64_t acc = 0;\n    for (size_t i = 0; i < n; i++) acc += a[i];\n    return acc;\n}"
+  }
+ ],
+ "cpp": [
+  {
+   "title": "std::vector + accumulate",
+   "lang": "cpp",
+   "code": "#include <vector>\n#include <numeric>\n#include <cstdint>\nuint64_t sum(const std::vector<uint64_t>& v) {\n    return std::accumulate(v.begin(), v.end(), uint64_t{0});\n}"
+  }
+ ],
+ "rust": [
+  {
+   "title": "Функция с проверкой суммы",
+   "lang": "rust",
+   "code": "pub fn sum(values: &[u64]) -> u64 {\n    values.iter().sum()\n}"
+  }
+ ],
+ "assembly": [
+  {
+   "title": "AArch64: сложение двух чисел",
+   "lang": "asm",
+   "code": "// long add(long a, long b)\nadd x0, x0, x1\nret"
+  }
+ ]
+}

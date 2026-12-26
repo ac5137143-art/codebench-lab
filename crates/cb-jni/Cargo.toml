@@ -1,0 +1,20 @@
+[package]
+name = "cb-jni"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "JNI bridge: exposes CodeBench Lab Rust core to the Android app (libcbench_core.so)"
+
+[lib]
+name = "cbench_core"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+cb-bench = { path = "../cb-bench" }
+cb-catalog = { path = "../cb-catalog" }
+cb-stats = { path = "../cb-stats" }
+jni = { version = "0.21", default-features = false }
+
+[target.'cfg(target_os = "android")'.dependencies]
+android_logger = "0.14"
+log = "0.4"

@@ -1,0 +1,23 @@
+{
+ "lisp": [
+  {
+   "title": "Common Lisp: факториал",
+   "lang": "lisp",
+   "code": "(defun fact (n)\n  (if (<= n 1) 1 (* n (fact (1- n)))))"
+  }
+ ],
+ "prolog": [
+  {
+   "title": "Prolog: факториал",
+   "lang": "prolog",
+   "code": "fact(0, 1).\nfact(N, F) :- N > 0, N1 is N - 1, fact(N1, F1), F is N * F1."
+  }
+ ],
+ "gleam": [
+  {
+   "title": "Gleam: сумма чётных",
+   "lang": "gleam",
+   "code": "pub fn sum_even(xs: List(Int)) -> Int {\n  list.fold(xs, 0, fn(acc, x) { case x % 2 { 0 -> acc + x  _ -> acc } })\n}"
+  }
+ ]
+}

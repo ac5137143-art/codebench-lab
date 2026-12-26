@@ -1,0 +1,51 @@
+{
+ "gdscript": [
+  {
+   "title": "GDScript: движение",
+   "lang": "gdscript",
+   "code": "extends CharacterBody2D\nfunc _physics_process(delta: float) -> void:\n    position.x += 100.0 * delta"
+  }
+ ],
+ "red": [
+  {
+   "title": "Red: hello",
+   "lang": "red",
+   "code": "Red [Title: \"Hello\"]\nprint \"Hello from CodeBench Lab\"\nview [text \"Hello\"]"
+  }
+ ],
+ "solidity": [
+  {
+   "title": "Solidity: простой счётчик",
+   "lang": "solidity",
+   "code": "contract Counter {\n    uint256 public count;\n    function inc() external { count += 1; }\n}"
+  }
+ ],
+ "glsl": [
+  {
+   "title": "GLSL ES 3.00: фрагментный шейдер",
+   "lang": "glsl",
+   "code": "#version 300 es\nprecision highp float;\nin vec2 vUv;\nout vec4 fragColor;\nvoid main() {\n    fragColor = vec4(vUv, 0.5 + 0.5 * sin(vUv.x * 20.0), 1.0);\n}"
+  }
+ ],
+ "wgsl": [
+  {
+   "title": "WGSL: градиент",
+   "lang": "wgsl",
+   "code": "@group(0) @binding(0) var<uniform> color: vec4<f32>;\n@fragment fn main(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {\n    return vec4<f32>(uv, color.a, 1.0);\n}"
+  }
+ ],
+ "cuda_cpp": [
+  {
+   "title": "CUDA C++: сложение векторов",
+   "lang": "cuda",
+   "code": "__global__ void add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) c[i] = a[i] + b[i];\n}"
+  }
+ ],
+ "opencl_c": [
+  {
+   "title": "OpenCL C: SAXPY",
+   "lang": "opencl",
+   "code": "__kernel void saxpy(const float a, __global const float* x,\n                    __global float* y, const int n) {\n    int i = get_global_id(0);\n    if (i < n) y[i] = a * x[i] + y[i];\n}"
+  }
+ ]
+}

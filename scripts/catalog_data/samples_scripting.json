@@ -1,0 +1,44 @@
+{
+ "python": [
+  {
+   "title": "Mandelbrot-пиксель",
+   "lang": "python",
+   "code": "def mandelbrot(cx, cy, max_iter=60):\n    zr = zi = 0.0\n    for k in range(max_iter):\n        zr, zi = zr * zr - zi * zi + cx, 2.0 * zr * zi + cy\n        if zr * zr + zi * zi > 4.0:\n            return k\n    return max_iter"
+  }
+ ],
+ "javascript": [
+  {
+   "title": "Сумма через reduce",
+   "lang": "javascript",
+   "code": "const sum = (arr) => arr.reduce((acc, x) => acc + x, 0);"
+  }
+ ],
+ "typescript": [
+  {
+   "title": "Типизированная функция",
+   "lang": "typescript",
+   "code": "function sum(values: number[]): number {\n  return values.reduce((a, b) => a + b, 0);\n}"
+  }
+ ],
+ "ruby": [
+  {
+   "title": "Ruby: map/reduce",
+   "lang": "ruby",
+   "code": "sum = (1..100).select(&:even?).map { |x| x * x }.reduce(0, :+)"
+  }
+ ],
+ "dart": [
+  {
+   "title": "Dart: async + records",
+   "lang": "dart",
+   "code": "Future<int> sumLater(List<int> xs) async {\n  await Future<void>.delayed(const Duration(milliseconds: 1));\n  return xs.fold(0, (a, b) => a + b);\n}"
+  }
+ ],
+ "elixir": [
+  {
+   "title": "Elixir: пайплайн + pattern matching",
+   "lang": "elixir",
+   "code": "list = [1, 2, 3, 4, 5]\nsum = list |> Enum.filter(&(rem(&1, 2) == 0)) |> Enum.map(&(&1 * &1)) |> Enum.sum()"
+  }
+ ]
+}

@@ -1,0 +1,56 @@
+//! Kernel limit checks and verification against tests/refdata.tsv.
+//! refdata.tsv is generated independently in Python (scripts/gen_refdata.py);
+//! Rust, C and Kotlin digests must all match it.
+
+use cb_bench::{digest, validate, KERNEL_DEFAULT_N, KERNEL_MAX_N, KERNEL_NAMES, MAX_ITERS};
+
+#[test]
+fn defaults_are_valid() {
+    for k in 0..KERNEL_NAMES.len() {
+        let n = KERNEL_DEFAULT_N[k];
+        assert!(n > 0 && n <= KERNEL_MAX_N[k], "default n for {}", KERNEL_NAMES[k]);
+        assert!(validate(k as i32, n, 0, 1).is_ok());
+    }
+}
+
+#[test]
+fn every_kernel_has_a_digest_for_small_n() {
+    for k in 0..KERNEL_NAMES.len() {
+        let d = digest(k as i32, 9).unwrap();
+        assert!(d > 0 || k == 0, "kernel {} produced zero digest for n=9", KERNEL_NAMES[k]);
+    }
+}
+
+#[test]
+fn limits_are_enforced() {
+    assert!(validate(0, KERNEL_MAX_N[0] + 1, 0, 1).is_err());
+    assert!(validate(2, 64 * 1024 * 1024, 0, 1).is_ok());
+    assert!(validate(4, 4096, 0, 1).is_ok());
+    assert!(validate(4, 4097, 0, 1).is_err());
+    assert!(validate(0, 1, MAX_ITERS, MAX_ITERS).is_ok());
+    assert!(validate(0, 1, 0, MAX_ITERS + 1).is_err());
+}
+
+#[test]
+fn digests_match_refdata_if_present() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/refdata.tsv");
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        eprintln!("refdata.tsv not found at {}; run cb-refgen", path.display());
+        return;
+    };
+    let mut checked = 0;
+    for line in text.lines() {
+        if line.starts_with('#') || line.trim().is_empty() {
+            continue;
+        }
+        let mut parts = line.split('\t');
+        let name = parts.next().unwrap();
+        let n: u64 = parts.next().unwrap().parse().unwrap();
+        let expected: u64 = parts.next().unwrap().parse().unwrap();
+        let id = KERNEL_NAMES.iter().position(|&k| k == name).unwrap_or_else(|| panic!("unknown kernel {name}"));
+        let actual = digest(id as i32, n).unwrap();
+        assert_eq!(actual, expected, "kernel {name} n={n}");
+        checked += 1;
+    }
+    assert_eq!(checked, 20, "expected 20 reference vectors");
+}

@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "description": "Reference digests for kernel spec v1. Generated independently in Python (scripts/gen_refdata.py); CI verifies Rust, C and Kotlin engines agree.",
+  "vectors": [
+    {
+      "kernel": "int_sum",
+      "id": 0,
+      "n": 1,
+      "digest": "1693380264"
+    },
+    {
+      "kernel": "int_sum",
+      "id": 0,
+      "n": 10,
+      "digest": "304853492"
+    },
+    {
+      "kernel": "int_sum",
+      "id": 0,
+      "n": 1000,
+      "digest": "3439201077"
+    },
+    {
+      "kernel": "int_sum",
+      "id": 0,
+      "n": 100000,
+      "digest": "1664615850"
+    },
+    {
+      "kernel": "fp_poly",
+      "id": 1,
+      "n": 1,
+      "digest": "4602678817371207152"
+    },
+    {
+      "kernel": "fp_poly",
+      "id": 1,
+      "n": 10,
+      "digest": "4617315514302425710"
+    },
+    {
+      "kernel": "fp_poly",
+      "id": 1,
+      "n": 1000,
+      "digest": "4647503268075137588"
+    },
+    {
+      "kernel": "fp_poly",
+      "id": 1,
+      "n": 50000,
+      "digest": "4672583952062246633"
+    },
+    {
+      "kernel": "mem_copy",
+      "id": 2,
+      "n": 1,
+      "digest": "12638149817160282822"
+    },
+    {
+      "kernel": "mem_copy",
+      "id": 2,
+      "n": 7,
+      "digest": "15227534655673904599"
+    },
+    {
+      "kernel": "mem_copy",
+      "id": 2,
+      "n": 64,
+      "digest": "3813786569447825933"
+    },
+    {
+      "kernel": "mem_copy",
+      "id": 2,
+      "n": 4097,
+      "digest": "6542489552417100998"
+    },
+    {
+      "kernel": "sort",
+      "id": 3,
+      "n": 1,
+      "digest": "13521447472875308276"
+    },
+    {
+      "kernel": "sort",
+      "id": 3,
+      "n": 2,
+      "digest": "15211597251952704062"
+    },
+    {
+      "kernel": "sort",
+      "id": 3,
+      "n": 100,
+      "digest": "5109322627828060987"
+    },
+    {
+      "kernel": "sort",
+      "id": 3,
+      "n": 5000,
+      "digest": "13882420066041040136"
+    },
+    {
+      "kernel": "mandelbrot",
+      "id": 4,
+      "n": 1,
+      "digest": "1"
+    },
+    {
+      "kernel": "mandelbrot",
+      "id": 4,
+      "n": 8,
+      "digest": "1072"
+    },
+    {
+      "kernel": "mandelbrot",
+      "id": 4,
+      "n": 32,
+      "digest": "14579"
+    },
+    {
+      "kernel": "mandelbrot",
+      "id": 4,
+      "n": 64,
+      "digest": "58248"
+    }
+  ]
+}

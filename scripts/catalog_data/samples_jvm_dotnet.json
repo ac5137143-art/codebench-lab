@@ -1,0 +1,37 @@
+{
+ "java": [
+  {
+   "title": "Records + Stream API",
+   "lang": "java",
+   "code": "import java.util.*;\nrecord Point(int x, int y) {}\nlong sum(List<Point> pts) {\n    return pts.stream().mapToLong(p -> (long) p.x() + p.y()).sum();\n}"
+  }
+ ],
+ "kotlin": [
+  {
+   "title": "Корутина + null-safety",
+   "lang": "kotlin",
+   "code": "suspend fun fetch(url: String): String = url.trim()\nfun lengthOf(s: String?): Int = s?.length ?: 0"
+  }
+ ],
+ "scala": [
+  {
+   "title": "Scala 3: pattern matching",
+   "lang": "scala",
+   "code": "enum Tree:\n  case Leaf(v: Int)\n  case Node(l: Tree, r: Tree)\n\ndef sum(t: Tree): Int = t match\n  case Tree.Leaf(v) => v\n  case Tree.Node(l, r) => sum(l) + sum(r)"
+  }
+ ],
+ "clojure": [
+  {
+   "title": "Clojure: map/filter/reduce",
+   "lang": "clojure",
+   "code": "(->> (range 1 101)\n     (map #(* % %))\n     (filter even?)\n     (reduce +))"
+  }
+ ],
+ "csharp": [
+  {
+   "title": "LINQ: сумма квадратов",
+   "lang": "csharp",
+   "code": "long SumSquares(IEnumerable<int> xs) =>\n    xs.Where(x => x % 2 == 0).Sum(x => (long)x * x);"
+  }
+ ]
+}

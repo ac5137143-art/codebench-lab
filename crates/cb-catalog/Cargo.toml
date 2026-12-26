@@ -1,0 +1,9 @@
+[package]
+name = "cb-catalog"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Technology catalog schema, validation and embedded catalog data"
+
+[dependencies]
+serde_json = "1"

@@ -1,0 +1,16 @@
+{
+ "go": [
+  {
+   "title": "Горутина и канал",
+   "lang": "go",
+   "code": "package main\nimport \"fmt\"\nfunc main() {\n    ch := make(chan int, 3)\n    go func() { ch <- 42 }()\n    fmt.Println(<-ch)\n}"
+  }
+ ],
+ "fortran": [
+  {
+   "title": "Операции над массивом",
+   "lang": "fortran",
+   "code": "program demo\n  implicit none\n  integer, parameter :: n = 5\n  real(8) :: a(n)\n  a = [(real(i, 8), i = 1, n)]\n  print *, sum(a), maxval(a)\nend program demo"
+  }
+ ]
+}

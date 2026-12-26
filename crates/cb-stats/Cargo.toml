@@ -1,0 +1,8 @@
+[package]
+name = "cb-stats"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Benchmark statistics: mean/median/stddev/percentiles + Tukey outlier trimming"
+
+[dependencies]
