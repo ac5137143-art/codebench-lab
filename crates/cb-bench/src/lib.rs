@@ -349,13 +349,7 @@ pub fn scene_render(n: u64) -> u64 {
         let (x0, x1, x2) = (vx[0], vx[1], vx[2]);
         let (y0, y1, y2) = (vy[0], vy[1], vy[2]);
         let (z0, z1, z2) = (vz[0], vz[1], vz[2]);
-        let mut inten = 1.0 - (z0 + z1 + z2 - 3.0) / 9.0;
-        if inten < 0.0 {
-            inten = 0.0;
-        }
-        if inten > 1.0 {
-            inten = 1.0;
-        }
+        let inten = (1.0 - (z0 + z1 + z2 - 3.0) / 9.0).clamp(0.0, 1.0);
         let cval = (inten * 255.0) as u8;
         let minx = x0.min(x1).min(x2).floor().max(0.0) as i64;
         let maxx = x0.max(x1).max(x2).ceil().min((SCENE_W - 1) as f64) as i64;
@@ -534,16 +528,16 @@ pub fn sha256_kernel(n: u64) -> u64 {
     let mut pos: u64 = 0;
     let mut blk = [0u8; 64];
     while pos + 64 <= n {
-        for i in 0..64 {
-            blk[i] = (((pos + i as u64) * 31 + 7) & 0xFF) as u8;
+        for (i, b) in blk.iter_mut().enumerate() {
+            *b = (((pos + i as u64) * 31 + 7) & 0xFF) as u8;
         }
         sha256_compress(&mut h, &blk);
         pos += 64;
     }
     let rem = (n - pos) as usize;
     let mut tail = [0u8; 128];
-    for i in 0..rem {
-        tail[i] = (((pos + i as u64) * 31 + 7) & 0xFF) as u8;
+    for (i, b) in tail[..rem].iter_mut().enumerate() {
+        *b = (((pos + i as u64) * 31 + 7) & 0xFF) as u8;
     }
     tail[rem] = 0x80;
     let bits = n.wrapping_mul(8);

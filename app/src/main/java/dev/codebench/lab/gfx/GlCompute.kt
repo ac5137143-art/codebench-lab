@@ -87,9 +87,10 @@ object GlCompute {
                 GLES31.glFinish()
                 // Android GLES30 has no glGetBufferSubData; map the SSBO for reading instead.
                 GLES31.glBindBuffer(GLES31.GL_SHADER_STORAGE_BUFFER, ssbo)
+                // Android GLES30.glMapBufferRange returns java.nio.Buffer; cast to ByteBuffer.
                 val mapped = GLES31.glMapBufferRange(
                     GLES31.GL_SHADER_STORAGE_BUFFER, 0, n * 4, GLES31.GL_MAP_READ_BIT,
-                )
+                ) as? ByteBuffer
                 if (mapped == null) {
                     throw IllegalStateException("glMapBufferRange failed: 0x${Integer.toHexString(GLES31.glGetError())}")
                 }
