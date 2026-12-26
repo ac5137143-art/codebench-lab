@@ -20,6 +20,10 @@ on:
       - 'native/**'
   workflow_dispatch:
 
+permissions:
+  contents: read
+  issues: write
+
 concurrency:
   group: core-build-${{ github.ref }}
   cancel-in-progress: true
