@@ -1,9 +1,0 @@
-{
- "parts": [
-  {"url": "https://paste.rs/BuO2d", "sha256": "da98e1adfe626d88cbedd8be391565e5d5536da6cb6d4a08e915cbdd734e111e"}
- ],
- "format": "base64(xz(tar)) per part",
- "files": 2,
- "seq": 14,
- "note": "v0.3.1 clippy fixes (manual_clamp, needless_range_loop) + GlCompute glMapBufferRange cast to ByteBuffer"
-}
