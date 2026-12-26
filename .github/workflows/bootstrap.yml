@@ -2,7 +2,9 @@ name: bootstrap
 
 # One-shot: unpacks the source pack referenced by scripts/source_pack.lock into the repo
 # and commits it. The pack is verified against the SHA-256 pinned in the lock file, so a
-# tampered or changed paste cannot inject anything. Removed after the first successful run.
+# tampered or changed paste cannot inject anything. Workflow files are skipped here
+# (GITHUB_TOKEN cannot push .github/workflows) and are uploaded via API separately.
+# Removed after the first successful run.
 
 on:
   push:
@@ -54,6 +56,8 @@ jobs:
                   rel = os.path.relpath(p, src)
                   if rel.startswith("..") or os.path.isabs(rel):
                       raise SystemExit(f"unsafe path: {rel}")
+                  if rel.startswith(".github/workflows/"):
+                      continue
                   target = os.path.join(dst, rel)
                   os.makedirs(os.path.dirname(target), exist_ok=True)
                   shutil.copyfile(p, target)
@@ -70,6 +74,7 @@ jobs:
           git config user.name "codebench-bot"
           git config user.email "codebench-bot@users.noreply.github.com"
           git add -A
+          git add -f tests/refdata.json tests/refdata.tsv
           if git diff --cached --quiet; then
             echo "nothing to commit"
           else
