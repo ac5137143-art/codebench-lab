@@ -1,0 +1,173 @@
+name: core-build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'crates/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'native/**'
+      - '.github/workflows/core-build.yml'
+  pull_request:
+    paths:
+      - 'crates/**'
+      - 'Cargo.toml'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'native/**'
+  workflow_dispatch:
+
+concurrency:
+  group: core-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  catalog-check:
+    name: Catalog & reference data generation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Generate catalog and check sha256 against catalog.sha256
+        run: python3 scripts/gen_catalog.py --check
+
+      - name: Generated asset is byte-identical to embedded catalog
+        run: cmp crates/cb-catalog/catalog/catalog.json app/src/main/assets/catalog.json
+
+      - name: Regenerate reference vectors and check they are committed
+        run: |
+          set -euo pipefail
+          python3 scripts/gen_refdata.py
+          git diff --exit-code -- tests/refdata.json tests/refdata.tsv
+
+      - name: Upload generated catalog
+        uses: actions/upload-artifact@v7
+        with:
+          name: catalog-json
+          path: |
+            crates/cb-catalog/catalog/catalog.json
+            tests/refdata.json
+            tests/refdata.tsv
+          retention-days: 14
+
+  rust:
+    name: Rust tests & clippy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup Python (generate catalog before cargo)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'crates/*/Cargo.toml') }}
+
+      - name: Generate catalog.json
+        run: python3 scripts/gen_catalog.py --check
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test --workspace --all-targets -- --test-threads=2
+
+  rust-android:
+    name: Rust Android libs (libcbench_core.so)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        target:
+          - aarch64-linux-android
+          - armv7-linux-androideabi
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Android NDK
+        run: |
+          set -euo pipefail
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "ndk;27.3.13750724" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
+
+      - name: Cache cargo
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: cargo-android-${{ matrix.target }}-${{ hashFiles('Cargo.lock', 'crates/*/Cargo.toml') }}
+
+      - name: Generate catalog.json
+        run: python3 scripts/gen_catalog.py --check
+
+      - name: Build cdylib
+        run: |
+          set -euo pipefail
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+          export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi24-clang"
+          cargo build --release -p cb-jni --target "${{ matrix.target }}"
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -d "target/${{ matrix.target }}/release/libcbench_core.so" | grep NEEDED || true
+
+      - name: Stage jniLibs
+        run: |
+          set -euo pipefail
+          case "${{ matrix.target }}" in
+            aarch64-linux-android) ABI=arm64-v8a ;;
+            armv7-linux-androideabi) ABI=armeabi-v7a ;;
+          esac
+          mkdir -p app/src/main/jniLibs/$ABI
+          cp target/${{ matrix.target }}/release/libcbench_core.so app/src/main/jniLibs/$ABI/
+          ls -l app/src/main/jniLibs/$ABI/
+
+      - name: Upload jniLibs
+        uses: actions/upload-artifact@v7
+        with:
+          name: jnilibs-${{ matrix.target }}
+          path: app/src/main/jniLibs
+          retention-days: 7
